@@ -985,6 +985,13 @@
                         <span class="badge-counter" id="countBadgeBilling">0</span>
                     </a>
                 </li>
+                <li id="sidebarItemDrivers">
+                    <a class="sidebar-link" data-tab="drivers">
+                        <i class="bi bi-person-check-fill"></i>
+                        <span>Drivers & Approvals</span>
+                        <span class="badge-counter" id="countBadgeDriversPending" style="background: #f59e0b; color: #fff;">0</span>
+                    </a>
+                </li>
 
                 <div class="menu-heading" id="headingMasterData">MASTER DATA MODULES</div>
                 <li id="sidebarItemCompanies">
@@ -1256,6 +1263,9 @@
                             <button class="btn btn-outline" onclick="resetBillingFilters()" style="height: 38px;" title="Reset filters">
                                 <i class="bi bi-arrow-counterclockwise"></i> Reset
                             </button>
+                            <button class="btn btn-outline" onclick="openVendorPayoutsReport()" style="height: 38px; border-color: #fed7aa; color: #c2410c; font-weight: 600;" title="External Vendor Payouts Report (Excludes In-House Fleet)">
+                                <i class="bi bi-file-earmark-spreadsheet"></i> Vendor Payouts Report
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -1287,6 +1297,120 @@
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================== -->
+            <!-- TAB 1B: DRIVERS, SELF-ENROLLMENT LINKS & PENDING APPROVALS      -->
+            <!-- =============================================================== -->
+            <section id="tab-drivers" class="tab-panel">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon amber"><i class="bi bi-hourglass-split"></i></div>
+                        <div class="stat-info">
+                            <h4>Pending Verification</h4>
+                            <div class="num" id="statDriversPending">0</div>
+                            <div class="change">Awaiting staff call &amp; check</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon green"><i class="bi bi-patch-check-fill"></i></div>
+                        <div class="stat-info">
+                            <h4>Verified &amp; Active</h4>
+                            <div class="num" id="statDriversVerified">0</div>
+                            <div class="change">Ready for booking dispatch</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon red"><i class="bi bi-x-octagon"></i></div>
+                        <div class="stat-info">
+                            <h4>Rejected</h4>
+                            <div class="num" id="statDriversRejected">0</div>
+                            <div class="change">Not assignable</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
+                        <div class="stat-info">
+                            <h4>Total Drivers</h4>
+                            <div class="num" id="statDriversAll">0</div>
+                            <div class="change">Across all vendors</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Per-Vendor Driver Onboarding Link & QR Code Card -->
+                <div class="card" id="driverOnboardingCard" style="margin-bottom: 20px;">
+                    <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+                        <div>
+                            <h2><i class="bi bi-qr-code-scan"></i> Per-Vendor Driver Enrollment Link &amp; QR Code</h2>
+                            <p style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">Select any vendor to generate, copy, share on WhatsApp, regenerate, or revoke their unique driver self-onboarding link &amp; scannable QR code.</p>
+                        </div>
+                        <div style="min-width: 260px;">
+                            <select id="enrollVendorSelect" class="filter-select" style="width: 100%; font-weight: 600;" onchange="renderSelectedVendorEnrollment()">
+                                <option value="">-- Select Vendor --</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="card-body" id="vendorEnrollmentPanelBody">
+                        <div style="text-align: center; padding: 20px; color: #94a3b8;">Select a vendor above to view or generate their driver enrollment link &amp; QR code.</div>
+                    </div>
+                </div>
+
+                <!-- Pending Driver Approvals & Directory Card -->
+                <div class="card">
+                    <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <h2><i class="bi bi-person-check"></i> Drivers &amp; Pending Driver Approvals</h2>
+                            <div class="billing-stage-tabs" id="driverApprovalStageTabs">
+                                <button type="button" class="billing-stage-btn active" data-approval="ALL" onclick="selectDriverApprovalFilter('ALL')">All (<span id="drvTabCountAll">0</span>)</button>
+                                <button type="button" class="billing-stage-btn" data-approval="PENDING_VERIFICATION" onclick="selectDriverApprovalFilter('PENDING_VERIFICATION')">
+                                    <i class="bi bi-clock-history"></i> Pending Verification (<span id="drvTabCountPending">0</span>)
+                                </button>
+                                <button type="button" class="billing-stage-btn" data-approval="VERIFIED" onclick="selectDriverApprovalFilter('VERIFIED')">
+                                    <i class="bi bi-check-circle"></i> Verified / Active (<span id="drvTabCountVerified">0</span>)
+                                </button>
+                                <button type="button" class="billing-stage-btn" data-approval="REJECTED" onclick="selectDriverApprovalFilter('REJECTED')">
+                                    <i class="bi bi-x-circle"></i> Rejected (<span id="drvTabCountRejected">0</span>)
+                                </button>
+                            </div>
+                        </div>
+                        <div class="filter-bar">
+                            <div class="search-box">
+                                <i class="bi bi-search"></i>
+                                <input type="text" id="driverQueueSearchInput" placeholder="Search driver, phone, vendor, licence..." oninput="renderDriversQueueTable()">
+                            </div>
+                            <select id="driverQueueVendorFilter" class="filter-select" onchange="loadDriversQueue()">
+                                <option value="ALL">All Vendors</option>
+                            </select>
+                            <button class="btn btn-outline btn-sm" onclick="loadDriversQueue()" title="Refresh Driver Queue">
+                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body" style="padding: 0;">
+                        <div class="table-responsive">
+                            <table id="driverApprovalsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Driver Name &amp; Source</th>
+                                        <th>Assigned Vendor</th>
+                                        <th>Phone / Email / Address</th>
+                                        <th>Submitted Checklist</th>
+                                        <th>TR Licence &amp; Expiry</th>
+                                        <th>Police Verification</th>
+                                        <th>Approval Status</th>
+                                        <th style="text-align: right;">Verification Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="driverApprovalsTableBody">
+                                    <tr>
+                                        <td colspan="8" style="text-align: center; padding: 36px; color: #94a3b8;">Loading drivers...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -1419,17 +1543,25 @@
                 <!-- Vendors Card -->
                 <div class="card">
                     <div class="card-header">
-                        <h2><i class="bi bi-truck-front"></i> Third-Party Vendors Directory</h2>
+                        <h2><i class="bi bi-truck-front"></i> Vendors &amp; In-House Fleet Directory</h2>
                         <div class="filter-bar">
                             <div class="search-box">
                                 <i class="bi bi-search"></i>
                                 <input type="text" id="vendorSearchInput" placeholder="Search vendor name, contact, phone...">
                             </div>
+                            <select id="vendorTypeFilter" class="filter-select">
+                                <option value="">All Types (External + In-House)</option>
+                                <option value="false">External Vendors Only</option>
+                                <option value="true">In-House Fleet Only</option>
+                            </select>
                             <select id="vendorStatusFilter" class="filter-select">
-                                <option value="">All Vendors</option>
+                                <option value="">All Status</option>
                                 <option value="true">Active Only</option>
                                 <option value="false">Inactive Only</option>
                             </select>
+                            <button class="btn btn-outline btn-sm" onclick="openVendorPayoutsReport()" style="border-color: #fed7aa; color: #c2410c; font-weight: 600;">
+                                <i class="bi bi-calculator"></i> Payout Report
+                            </button>
                         </div>
                     </div>
                     <div class="card-body" style="padding: 0;">
@@ -2106,7 +2238,18 @@
                     <div class="form-grid">
                         <div class="form-group full-width">
                             <label>Vendor / Agency Name <span class="required">*</span></label>
-                            <input type="text" id="vName" required placeholder="e.g. Om Sai Tours & Travels">
+                            <input type="text" id="vName" required placeholder="e.g. Om Sai Tours & Travels or Wings Travels">
+                        </div>
+                        <div class="form-group full-width" style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 14px;">
+                            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin: 0;">
+                                <input type="checkbox" id="vIsInHouse" style="width: 18px; height: 18px; cursor: pointer;">
+                                <span>
+                                    <strong style="color: #1e3a8a;">In-House Company Fleet (<code>is_in_house</code>)</strong>
+                                    <span style="display: block; font-size: 0.76rem; font-weight: 400; color: #475569; margin-top: 2px;">
+                                        Check this when setting up our own company (e.g. Wings Travels) as a vendor. Dispatch, vehicle/driver selection, conflict checks, document alerts &amp; duty slips work identically, while in-house vendors are excluded from external vendor payout calculations &amp; reports.
+                                    </span>
+                                </span>
+                            </label>
                         </div>
                         <div class="form-group">
                             <label>Contact Person Name <span class="required">*</span></label>
@@ -2209,11 +2352,16 @@
 
                 <!-- Drivers View -->
                 <div id="fleetSubtabDrivers" style="display: none;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-                        <span style="font-size: 0.85rem; color: #64748b;">(Optional) Register drivers with WhatsApp duty slip dispatch</span>
-                        <button class="btn btn-primary btn-sm" onclick="openAddDriverModal()">
-                            <i class="bi bi-plus-circle"></i> + Add Driver
-                        </button>
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+                        <span style="font-size: 0.85rem; color: #64748b;">Register drivers directly or share self-enrollment link / QR code</span>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button class="btn btn-outline btn-sm" onclick="openVendorEnrollmentModal(currentVendorFleet._id)" style="color: #0284c7; border-color: #bae6fd;">
+                                <i class="bi bi-qr-code"></i> Driver Onboarding Link &amp; QR
+                            </button>
+                            <button class="btn btn-primary btn-sm" onclick="openAddDriverModal()">
+                                <i class="bi bi-plus-circle"></i> + Add Driver
+                            </button>
+                        </div>
                     </div>
                     <div class="table-responsive">
                         <table id="vendorDriversTable">
@@ -2223,7 +2371,8 @@
                                     <th>Phone / WhatsApp</th>
                                     <th>License Number</th>
                                     <th>License Expiry</th>
-                                    <th>Badge Status</th>
+                                    <th>Police Verification</th>
+                                    <th>Approval Status</th>
                                     <th style="text-align: right;">Action</th>
                                 </tr>
                             </thead>
@@ -2301,50 +2450,201 @@
         </div>
     </div>
 
-    <!-- 7. ADD / EDIT DRIVER MODAL -->
+    <!-- 7. ADD / EDIT / VERIFY DRIVER MODAL -->
     <div class="modal-overlay" id="driverModal">
-        <div class="modal-container">
+        <div class="modal-container large">
             <div class="modal-header">
-                <h3 id="driverModalTitle"><i class="bi bi-person-badge"></i> Add Vendor Driver</h3>
+                <div>
+                    <h3 id="driverModalTitle"><i class="bi bi-person-badge"></i> Add Vendor Driver</h3>
+                    <p id="driverModalSub" style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">Fill or verify driver details and documents</p>
+                </div>
                 <button class="modal-close-btn" onclick="closeModal('driverModal')">&times;</button>
             </div>
             <div class="modal-body">
+                <div id="drvStatusBanner" style="display: none; margin-bottom: 14px; padding: 10px 14px; border-radius: 8px; font-size: 0.84rem;"></div>
                 <form id="driverForm">
                     <input type="hidden" id="drvVendorId">
                     <input type="hidden" id="drvEditId">
+                    <input type="hidden" id="drvApprovalStatus">
                     <div class="form-grid">
-                        <div class="form-group full-width">
+                        <div class="form-group">
                             <label>Driver Full Name <span class="required">*</span></label>
                             <input type="text" id="drvName" required placeholder="e.g. Ramesh Pawar">
                         </div>
                         <div class="form-group">
                             <label>Phone / WhatsApp Number <span class="required">*</span></label>
-                            <input type="text" id="drvPhone" required placeholder="+91 97654 32100">
-                            <span class="form-hint">Used for 1-click duty slip dispatch via WhatsApp</span>
+                            <div style="display: flex; gap: 6px;">
+                                <input type="text" id="drvPhone" required placeholder="+91 97654 32100" style="flex: 1;">
+                                <a id="drvWhatsAppCallBtn" href="#" target="_blank" class="btn btn-outline btn-icon" title="Message / Request Docs on WhatsApp" style="color: #16a34a;"><i class="bi bi-whatsapp"></i></a>
+                            </div>
+                            <span class="form-hint">Used for verification call, WhatsApp doc collection &amp; duty slip dispatch</span>
                         </div>
                         <div class="form-group">
-                            <label>Driving License Number</label>
+                            <label>Email ID (Optional)</label>
+                            <input type="email" id="drvEmail" placeholder="driver@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label>Residential / Current Address</label>
+                            <input type="text" id="drvAddress" placeholder="Full residential address">
+                        </div>
+
+                        <div class="form-group full-width" style="border-top: 1px solid var(--border-color); padding-top: 10px;">
+                            <strong style="font-size: 0.84rem; color: #0f172a;">Self-Reported Document Availability (Driver Declaration)</strong>
+                        </div>
+                        <div class="form-group">
+                            <label>Has TR Licence?</label>
+                            <select id="drvHasTrLicense">
+                                <option value="">Not Specified</option>
+                                <option value="true">YES</option>
+                                <option value="false">NO</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Has Police Verification?</label>
+                            <select id="drvHasPoliceVerification">
+                                <option value="">Not Specified</option>
+                                <option value="true">YES</option>
+                                <option value="false">NO</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Has Aadhaar Card?</label>
+                            <select id="drvHasAadhaarCard">
+                                <option value="">Not Specified</option>
+                                <option value="true">YES</option>
+                                <option value="false">NO</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Has PAN Card?</label>
+                            <select id="drvHasPanCard">
+                                <option value="">Not Specified</option>
+                                <option value="true">YES</option>
+                                <option value="false">NO</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group full-width" style="border-top: 1px solid var(--border-color); padding-top: 10px;">
+                            <strong style="font-size: 0.84rem; color: #0f172a;">Operations Staff Verification Details (After Collecting Docs via WhatsApp)</strong>
+                        </div>
+                        <div class="form-group">
+                            <label>Transport Driving Licence (TR) Number</label>
                             <input type="text" id="drvLicenseNo" placeholder="MH1220180054321" style="text-transform: uppercase;">
                         </div>
                         <div class="form-group">
-                            <label>License Expiry Date</label>
+                            <label>TR Licence Expiry Date</label>
                             <input type="date" id="drvLicenseExpiry">
-                            <span class="form-hint">Triggers warning if expired or &le; 7 days</span>
+                            <span class="form-hint">Triggers Red/Amber warning if expired or &le; 7 days</span>
                         </div>
                         <div class="form-group">
-                            <label>Badge / Police Verification</label>
+                            <label>Police Verification Status</label>
+                            <select id="drvPoliceStatus" onchange="syncBadgeFromPoliceStatus()">
+                                <option value="COMPLETED">COMPLETED (Verified)</option>
+                                <option value="IN_PROCESS">IN-PROCESS</option>
+                                <option value="PENDING">PENDING</option>
+                                <option value="NOT_PROVIDED" selected>NOT PROVIDED</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Police Verification Ref / Details</label>
+                            <input type="text" id="drvPoliceRef" placeholder="e.g. PCC-2026-8812 / Pune Police">
+                        </div>
+                        <div class="form-group">
+                            <label>Police Verification Date</label>
+                            <input type="date" id="drvPoliceDate">
+                        </div>
+                        <div class="form-group">
+                            <label>Badge / Verification Status</label>
                             <select id="drvBadgeStatus">
                                 <option value="VERIFIED">VERIFIED (Green)</option>
                                 <option value="PENDING">PENDING (Amber)</option>
                                 <option value="NOT_PROVIDED" selected>NOT PROVIDED</option>
                             </select>
                         </div>
+                        <div class="form-group">
+                            <label>Aadhaar Number / Last 4 Digits (Optional)</label>
+                            <input type="text" id="drvAadhaarNo" placeholder="e.g. XXXX-XXXX-4321">
+                        </div>
+                        <div class="form-group">
+                            <label>PAN Number (Optional)</label>
+                            <input type="text" id="drvPanNo" maxlength="10" placeholder="ABCDE1234F" style="text-transform: uppercase;">
+                        </div>
+                        <div class="form-group full-width">
+                            <label>Operations Staff Verification Notes</label>
+                            <textarea id="drvVerificationNotes" rows="2" placeholder="Notes from verification phone call / WhatsApp document check..."></textarea>
+                        </div>
+                        <div class="form-group full-width" id="drvRejectReasonGroup" style="display: none;">
+                            <label>Rejection Reason <span class="required">*</span></label>
+                            <input type="text" id="drvRejectReasonInput" placeholder="e.g. Invalid licence, failed phone verification, mismatched documents">
+                        </div>
                     </div>
                 </form>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer" style="justify-content: space-between; flex-wrap: wrap; gap: 8px;">
                 <button type="button" class="btn btn-outline" onclick="closeModal('driverModal')">Cancel</button>
-                <button type="submit" form="driverForm" class="btn btn-primary" id="btnSubmitDriver">Save Driver</button>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" class="btn btn-outline" id="btnRejectDriver" onclick="handleRejectDriverClick()" style="display: none; color: #dc2626; border-color: #fca5a5;">
+                        <i class="bi bi-x-circle"></i> Reject
+                    </button>
+                    <button type="submit" form="driverForm" class="btn btn-outline" id="btnSubmitDriver">Save Driver</button>
+                    <button type="button" class="btn btn-primary" id="btnVerifyConfirmDriver" onclick="verifyAndConfirmDriver()" style="display: none; background: #16a34a; border-color: #16a34a;">
+                        <i class="bi bi-patch-check-fill"></i> Verify &amp; Confirm Driver
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7B. VENDOR ONBOARDING LINK & QR MODAL -->
+    <div class="modal-overlay" id="vendorEnrollmentModal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <div>
+                    <h3 id="enrollModalTitle"><i class="bi bi-qr-code-scan"></i> Vendor Driver Onboarding Link &amp; QR</h3>
+                    <p id="enrollModalSub" style="font-size: 0.8rem; color: #64748b;">Share this link or QR code with drivers for this vendor</p>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('vendorEnrollmentModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="vendorEnrollmentModalBody">
+                Loading...
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('vendorEnrollmentModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7C. VENDOR PAYOUTS & IN-HOUSE EXCLUSION REPORT MODAL -->
+    <div class="modal-overlay" id="vendorPayoutsModal">
+        <div class="modal-container large">
+            <div class="modal-header">
+                <div>
+                    <h3><i class="bi bi-file-earmark-spreadsheet"></i> External Vendor Payouts Report</h3>
+                    <p style="font-size: 0.8rem; color: #64748b;"><code>is_in_house = true</code> vendors (own company fleet) are automatically distinguished and excluded from external payout totals</p>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('vendorPayoutsModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px;">
+                    <div class="form-group" style="margin: 0;">
+                        <label style="font-size: 0.76rem;">From Date</label>
+                        <input type="date" id="payoutFromDate" style="height: 36px;">
+                    </div>
+                    <div class="form-group" style="margin: 0;">
+                        <label style="font-size: 0.76rem;">To Date</label>
+                        <input type="date" id="payoutToDate" style="height: 36px;">
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="loadVendorPayoutsReport()" style="height: 36px;">
+                        <i class="bi bi-funnel"></i> Apply Filter
+                    </button>
+                    <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; color: #475569; margin-left: auto; cursor: pointer;">
+                        <input type="checkbox" id="payoutShowInHouseToggle" onchange="renderVendorPayoutsReportBody()"> Show Excluded In-House Trips Separately
+                    </label>
+                </div>
+                <div id="vendorPayoutsReportBody">Loading payout calculations...</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('vendorPayoutsModal')">Close</button>
             </div>
         </div>
     </div>
@@ -2697,9 +2997,22 @@
                         <div class="form-grid">
                             <div class="form-group">
                                 <label>Vendor / Supplier <span class="required">*</span></label>
-                                <select id="sheetVendorSelect">
+                                <select id="sheetVendorSelect" onchange="onSheetVendorChanged()">
                                     <option value="">-- Select Vendor --</option>
                                 </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Quick-Pick Registered Vehicle (Optional)</label>
+                                <select id="sheetQuickVehicleSelect" onchange="onQuickVehiclePicked()">
+                                    <option value="">-- Type manually or pick registered --</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Quick-Pick Verified Driver (Optional)</label>
+                                <select id="sheetQuickDriverSelect" onchange="onQuickDriverPicked()">
+                                    <option value="">-- Type manually or pick verified --</option>
+                                </select>
+                                <span class="form-hint" id="sheetPendingDriverHint" style="display:none; color:#b45309;"></span>
                             </div>
                             <div class="form-group">
                                 <label>Vendor Package Type</label>
@@ -3567,6 +3880,12 @@
                 actionText: '<i class="bi bi-arrow-clockwise"></i> Refresh Billing',
                 actionFn: () => (typeof loadBillingQueue === 'function' ? loadBillingQueue() : null)
             },
+            drivers: {
+                title: 'Drivers, Onboarding Links & Approvals',
+                subtitle: 'Generate per-vendor driver onboarding links/QRs and verify self-enrolled drivers',
+                actionText: '<i class="bi bi-arrow-clockwise"></i> Refresh Queue',
+                actionFn: () => loadDriversQueue()
+            },
             companies: {
                 title: 'Client Companies & Rate Cards',
                 subtitle: 'Manage corporate accounts, state tax codes, and customized tariff cards',
@@ -3716,6 +4035,11 @@
             }
             if (tabKey === 'companies') loadCompanies();
             if (tabKey === 'vendors') loadVendors();
+            if (tabKey === 'drivers') {
+                if (!vendorsList.length) loadVendors().then(() => { populateEnrollmentVendorSelectors(); renderSelectedVendorEnrollment(); });
+                else { populateEnrollmentVendorSelectors(); renderSelectedVendorEnrollment(); }
+                loadDriversQueue();
+            }
             if (tabKey === 'users') loadUsers();
             if (tabKey === 'profile') loadBrokerProfile();
             if (tabKey === 'audit') loadAuditLogs();
@@ -4184,23 +4508,31 @@
         }
 
         // =====================================================================
-        // MODULE 3: VENDORS & OPTIONAL FLEET
+        // MODULE 3: VENDORS, IN-HOUSE FLAG, ENROLLMENT QR & OPTIONAL FLEET
         // =====================================================================
+        let driversQueueList = [];
+        let selectedDriverApprovalFilter = 'ALL';
+        let currentVendorPayoutData = null;
+        let currentEnrollModalVendorId = null;
+
         async function loadVendors() {
-            const search = document.getElementById('vendorSearchInput').value.trim();
-            const status = document.getElementById('vendorStatusFilter').value;
+            const search = (document.getElementById('vendorSearchInput')?.value || '').trim();
+            const status = document.getElementById('vendorStatusFilter')?.value ?? '';
+            const inHouseFilter = document.getElementById('vendorTypeFilter')?.value ?? '';
             let url = `${API_BASE}/aggregator/vendors?`;
             if (search) url += `search=${encodeURIComponent(search)}&`;
             if (status !== '') url += `status=${status}&`;
+            if (inHouseFilter !== '') url += `is_in_house=${inHouseFilter}&`;
 
             const res = await fetchAuth(url);
-            if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
+            if (res && res.success && Array.isArray(res.data)) {
                 vendorsList = res.data;
             } else if (!vendorsList.length && typeof getFallbackVendors === 'function') {
                 vendorsList = getFallbackVendors();
             }
             renderVendorsTable();
             updateVendorStats();
+            populateEnrollmentVendorSelectors();
             if (typeof populateVendorDropdown === 'function') {
                 populateVendorDropdown();
             }
@@ -4213,16 +4545,20 @@
             let totalVeh = 0;
             let totalDrv = 0;
             let totalAlerts = 0;
+            let totalPendingDrv = 0;
 
             vendorsList.forEach(v => {
                 totalVeh += (v.vehicles || []).length;
                 totalDrv += (v.drivers || []).length;
                 totalAlerts += (v.summary?.alertCount || 0);
+                totalPendingDrv += (v.drivers || []).filter(d => (d.approvalStatus || 'VERIFIED') === 'PENDING_VERIFICATION').length;
             });
 
             document.getElementById('statTotalVehicles').textContent = totalVeh;
             document.getElementById('statTotalDrivers').textContent = totalDrv;
             document.getElementById('statDocumentAlerts').textContent = totalAlerts;
+            const pendingBadge = document.getElementById('countBadgeDriversPending');
+            if (pendingBadge) pendingBadge.textContent = totalPendingDrv;
         }
 
         function renderVendorsTable() {
@@ -4235,7 +4571,13 @@
             tbody.innerHTML = vendorsList.map(vendor => {
                 const vehCount = (vendor.vehicles || []).length;
                 const drvCount = (vendor.drivers || []).length;
+                const pendingDrvCount = (vendor.drivers || []).filter(d => (d.approvalStatus || 'VERIFIED') === 'PENDING_VERIFICATION').length;
                 const alerts = vendor.summary || { alertCount: 0, expiredCount: 0, expiringSoonCount: 0 };
+                const isInHouse = Boolean(vendor.is_in_house);
+
+                const typeBadge = isInHouse
+                    ? `<span class="badge badge-blue" style="font-size:0.68rem; margin-left:6px;"><i class="bi bi-building-check"></i> IN-HOUSE</span>`
+                    : `<span class="badge badge-gray" style="font-size:0.68rem; margin-left:6px;">EXTERNAL</span>`;
 
                 let healthBadge = '<span class="badge badge-gray">No Fleet (Ad-hoc)</span>';
                 if (vehCount > 0 || drvCount > 0) {
@@ -4255,7 +4597,10 @@
                 return `
                     <tr>
                         <td>
-                            <strong style="color:#0f172a; font-size:0.95rem; display:block;">${vendor.vendorName}</strong>
+                            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
+                                <strong style="color:#0f172a; font-size:0.95rem;">${vendor.vendorName}</strong>
+                                ${typeBadge}
+                            </div>
                             <span style="font-size:0.75rem; color:#64748b;">${vendor.address || 'Address not provided'}</span>
                             ${vendor.defaultCommissionNotes ? `<div style="font-size:0.75rem; color:#ea580c; font-style:italic; margin-top:2px;">Note: ${vendor.defaultCommissionNotes}</div>` : ''}
                         </td>
@@ -4274,6 +4619,7 @@
                         </td>
                         <td>
                             <span class="badge ${drvCount > 0 ? 'badge-purple' : 'badge-gray'}"><i class="bi bi-person"></i> ${drvCount} Drivers</span>
+                            ${pendingDrvCount > 0 ? `<div style="margin-top:3px;"><span class="badge badge-amber" style="font-size:0.68rem;"><i class="bi bi-hourglass-split"></i> ${pendingDrvCount} Pending</span></div>` : ''}
                         </td>
                         <td>${healthBadge}</td>
                         <td>
@@ -4284,13 +4630,16 @@
                         </td>
                         <td style="text-align:right;">
                             <div style="display:inline-flex; gap:6px;">
+                                <button class="btn btn-outline btn-sm" onclick="openVendorEnrollmentModal('${vendor._id}')" style="font-weight:600; color:#0284c7; border-color:#bae6fd;" title="Driver Self-Enrollment Link & QR Code">
+                                    <i class="bi bi-qr-code"></i> QR
+                                </button>
                                 <button class="btn btn-outline btn-sm" onclick="openVendorFleetManager('${vendor._id}')" style="font-weight:600; color:#ea580c; border-color:#fed7aa;" title="Manage Vehicles & Drivers">
                                     <i class="bi bi-shield-check"></i> Fleet (${vehCount}/${drvCount})
                                 </button>
                                 <button class="btn btn-outline btn-icon" onclick="openEditVendorModal('${vendor._id}')" title="Edit Vendor Details">
                                     <i class="bi bi-pencil"></i>
                                 </button>
-                                <button class="btn btn-outline btn-icon" onclick="deleteVendor('${vendor._id}', '${vendor.vendorName}')" title="Delete Vendor" style="color:#ef4444;">
+                                <button class="btn btn-outline btn-icon" onclick="deleteVendor('${vendor._id}', '${vendor.vendorName.replace(/'/g, "\\'")}')" title="Delete Vendor" style="color:#ef4444;">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </div>
@@ -4301,9 +4650,10 @@
         }
 
         function openAddVendorModal() {
-            document.getElementById('vendorModalTitle').innerHTML = '<i class="bi bi-truck"></i> Add Third-Party Vendor';
+            document.getElementById('vendorModalTitle').innerHTML = '<i class="bi bi-truck"></i> Add Vendor / In-House Fleet';
             document.getElementById('vendorEditId').value = '';
             document.getElementById('vendorForm').reset();
+            document.getElementById('vIsInHouse').checked = false;
             openModal('vendorModal');
         }
 
@@ -4311,9 +4661,10 @@
             const v = vendorsList.find(x => x._id === id);
             if (!v) return;
 
-            document.getElementById('vendorModalTitle').innerHTML = '<i class="bi bi-truck"></i> Edit Third-Party Vendor';
+            document.getElementById('vendorModalTitle').innerHTML = '<i class="bi bi-truck"></i> Edit Vendor Details';
             document.getElementById('vendorEditId').value = v._id;
             document.getElementById('vName').value = v.vendorName;
+            document.getElementById('vIsInHouse').checked = Boolean(v.is_in_house);
             document.getElementById('vContactPerson').value = v.contactPerson;
             document.getElementById('vPhone').value = v.phone;
             document.getElementById('vEmail').value = v.email || '';
@@ -4333,6 +4684,7 @@
             const editId = document.getElementById('vendorEditId').value;
             const payload = {
                 vendorName: document.getElementById('vName').value.trim(),
+                is_in_house: document.getElementById('vIsInHouse').checked,
                 contactPerson: document.getElementById('vContactPerson').value.trim(),
                 phone: document.getElementById('vPhone').value.trim(),
                 email: document.getElementById('vEmail').value.trim(),
@@ -4461,27 +4813,50 @@
             `).join('');
         }
 
+        function getDriverApprovalBadge(approvalStatus, isActive) {
+            const st = approvalStatus || 'VERIFIED';
+            if (st === 'PENDING_VERIFICATION') {
+                return '<span class="badge badge-amber"><i class="bi bi-hourglass-split"></i> Pending Verification</span>';
+            }
+            if (st === 'REJECTED') {
+                return '<span class="badge badge-red"><i class="bi bi-x-octagon-fill"></i> Rejected</span>';
+            }
+            if (isActive === false) {
+                return '<span class="badge badge-gray"><i class="bi bi-pause-circle"></i> Inactive</span>';
+            }
+            return '<span class="badge badge-green"><i class="bi bi-patch-check-fill"></i> Verified / Active</span>';
+        }
+
+        function getPoliceVerificationBadge(drv) {
+            const pv = drv.policeVerificationStatus || (drv.badgeStatus === 'VERIFIED' ? 'COMPLETED' : drv.badgeStatus === 'PENDING' ? 'PENDING' : 'NOT_PROVIDED');
+            const ref = drv.policeVerificationRef ? `<div style="font-size:0.72rem; color:#475569; margin-top:2px;">Ref: ${drv.policeVerificationRef}</div>` : '';
+            if (pv === 'COMPLETED') return `<span class="badge badge-green"><i class="bi bi-shield-check"></i> COMPLETED</span>${ref}`;
+            if (pv === 'IN_PROCESS') return `<span class="badge badge-blue"><i class="bi bi-arrow-repeat"></i> IN-PROCESS</span>${ref}`;
+            if (pv === 'PENDING') return `<span class="badge badge-amber"><i class="bi bi-clock-fill"></i> PENDING</span>${ref}`;
+            return `<span class="badge badge-gray">NOT PROVIDED</span>${ref}`;
+        }
+
         function renderFleetDrivers() {
             const tbody = document.getElementById('vendorDriversBody');
             const drivers = currentVendorFleet.drivers || [];
             document.getElementById('fleetDrvCount').textContent = drivers.length;
 
             if (!drivers.length) {
-                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:30px; color:#94a3b8;">No drivers registered under this vendor. Vendor can operate with zero pre-registered drivers! Click "+ Add Driver" to add staff.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:30px; color:#94a3b8;">No drivers registered under this vendor. Share the onboarding link/QR or click "+ Add Driver" to add staff.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = drivers.map(drv => {
                 const cleanPhone = (drv.phone || '').replace(/[^0-9]/g, '');
-                const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=Hello%20${encodeURIComponent(drv.driverName)},%20Duty%20Slip%20from%20Wings%20Travels.` : '#';
-
-                let badgeBadge = '<span class="badge badge-gray">NOT PROVIDED</span>';
-                if (drv.badgeStatus === 'VERIFIED') badgeBadge = '<span class="badge badge-green"><i class="bi bi-check-circle-fill"></i> VERIFIED</span>';
-                if (drv.badgeStatus === 'PENDING') badgeBadge = '<span class="badge badge-amber"><i class="bi bi-clock-fill"></i> PENDING</span>';
+                const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=Hello%20${encodeURIComponent(drv.driverName)},%20Wings%20Tours%20%26%20Travels%20here.` : '#';
+                const appStatus = drv.approvalStatus || 'VERIFIED';
 
                 return `
                     <tr>
-                        <td><strong style="color:#0f172a;">${drv.driverName}</strong></td>
+                        <td>
+                            <strong style="color:#0f172a;">${drv.driverName}</strong>
+                            ${drv.enrollmentSource === 'SELF_ENROLLMENT' ? '<div><span class="badge badge-blue" style="font-size:0.65rem;">Self-Enrolled</span></div>' : ''}
+                        </td>
                         <td>
                             <a href="${waUrl}" target="_blank" style="color:#16a34a; text-decoration:none; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
                                 <i class="bi bi-whatsapp"></i> ${drv.phone}
@@ -4489,9 +4864,15 @@
                         </td>
                         <td><span style="font-family:monospace; font-size:0.8rem;">${drv.licenseNumber || '-'}</span></td>
                         <td>${formatExpiryBadge(drv.licenseAlert || computeExpiryAlert(drv.licenseExpiryDate), drv.licenseExpiryDate)}</td>
-                        <td>${badgeBadge}</td>
-                        <td style="text-align:right;">
-                            <button class="btn btn-outline btn-icon" onclick="openEditDriverModal('${drv._id}')" title="Edit Driver">
+                        <td>${getPoliceVerificationBadge(drv)}</td>
+                        <td>${getDriverApprovalBadge(appStatus, drv.status)}</td>
+                        <td style="text-align:right; white-space:nowrap;">
+                            ${appStatus === 'PENDING_VERIFICATION' ? `
+                                <button class="btn btn-primary btn-sm" onclick="openReviewDriverModal('${currentVendorFleet._id}', '${drv._id}')" style="background:#16a34a; border-color:#16a34a; margin-right:4px;" title="Review & Verify Driver">
+                                    <i class="bi bi-patch-check"></i> Verify
+                                </button>
+                            ` : ''}
+                            <button class="btn btn-outline btn-icon" onclick="openEditDriverModal('${drv._id}')" title="Edit / Review Driver">
                                 <i class="bi bi-pencil"></i>
                             </button>
                             <button class="btn btn-outline btn-icon" onclick="deleteDriver('${drv._id}')" title="Remove Driver" style="color:#ef4444;">
@@ -4583,43 +4964,183 @@
             }
         }
 
-        // Add/Edit Driver
+        // Add / Edit / Review & Verify Driver
+        function syncBadgeFromPoliceStatus() {
+            const pv = document.getElementById('drvPoliceStatus').value;
+            const badgeEl = document.getElementById('drvBadgeStatus');
+            if (pv === 'COMPLETED') badgeEl.value = 'VERIFIED';
+            else if (pv === 'IN_PROCESS' || pv === 'PENDING') badgeEl.value = 'PENDING';
+            else badgeEl.value = 'NOT_PROVIDED';
+        }
+
+        function setBoolSelectValue(elId, val) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            if (val === true) el.value = 'true';
+            else if (val === false) el.value = 'false';
+            else el.value = '';
+        }
+
+        function getBoolSelectValue(elId) {
+            const v = document.getElementById(elId)?.value;
+            if (v === 'true') return true;
+            if (v === 'false') return false;
+            return undefined;
+        }
+
+        function populateDriverModalFields(drv, vendorId, vendorName) {
+            const appStatus = drv.approvalStatus || 'VERIFIED';
+            document.getElementById('drvVendorId').value = vendorId;
+            document.getElementById('drvEditId').value = drv._id || '';
+            document.getElementById('drvApprovalStatus').value = appStatus;
+            document.getElementById('drvName').value = drv.driverName || '';
+            document.getElementById('drvPhone').value = drv.phone || '';
+            document.getElementById('drvEmail').value = drv.email || '';
+            document.getElementById('drvAddress').value = drv.address || '';
+
+            setBoolSelectValue('drvHasTrLicense', drv.hasTrLicense);
+            setBoolSelectValue('drvHasPoliceVerification', drv.hasPoliceVerification);
+            setBoolSelectValue('drvHasAadhaarCard', drv.hasAadhaarCard);
+            setBoolSelectValue('drvHasPanCard', drv.hasPanCard);
+
+            document.getElementById('drvLicenseNo').value = drv.licenseNumber || '';
+            document.getElementById('drvLicenseExpiry').value = drv.licenseExpiryDate ? String(drv.licenseExpiryDate).split('T')[0] : '';
+
+            const pvStatus = drv.policeVerificationStatus || (drv.badgeStatus === 'VERIFIED' ? 'COMPLETED' : drv.badgeStatus === 'PENDING' ? 'PENDING' : 'NOT_PROVIDED');
+            document.getElementById('drvPoliceStatus').value = pvStatus;
+            document.getElementById('drvPoliceRef').value = drv.policeVerificationRef || '';
+            document.getElementById('drvPoliceDate').value = drv.policeVerificationDate ? String(drv.policeVerificationDate).split('T')[0] : '';
+            document.getElementById('drvBadgeStatus').value = drv.badgeStatus || 'NOT_PROVIDED';
+            document.getElementById('drvAadhaarNo').value = drv.aadhaarNumber || '';
+            document.getElementById('drvPanNo').value = drv.panNumber || '';
+            document.getElementById('drvVerificationNotes').value = drv.verificationNotes || '';
+            document.getElementById('drvRejectReasonInput').value = drv.rejectionReason || '';
+
+            const cleanPhone = (drv.phone || '').replace(/[^0-9]/g, '');
+            const waBtn = document.getElementById('drvWhatsAppCallBtn');
+            if (waBtn) {
+                waBtn.href = cleanPhone
+                    ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(`Hello ${drv.driverName || 'Driver'}, Wings Tours & Travels Operations here regarding your driver enrollment under ${vendorName || 'our fleet'}. Please share photos of your TR Driving Licence, Police Verification, Aadhaar Card & PAN Card.`)}`
+                    : '#';
+            }
+
+            const banner = document.getElementById('drvStatusBanner');
+            const verifyBtn = document.getElementById('btnVerifyConfirmDriver');
+            const rejectBtn = document.getElementById('btnRejectDriver');
+            const rejectGroup = document.getElementById('drvRejectReasonGroup');
+
+            if (appStatus === 'PENDING_VERIFICATION') {
+                banner.style.display = 'block';
+                banner.style.background = '#fef3c7';
+                banner.style.border = '1px solid #fcd34d';
+                banner.style.color = '#92400e';
+                banner.innerHTML = `<strong><i class="bi bi-hourglass-split"></i> Pending Verification</strong> — Self-enrolled under <strong>${vendorName || 'Vendor'}</strong>${drv.submittedAt ? ` on ${new Date(drv.submittedAt).toLocaleString('en-IN')}` : ''}. Call driver, collect documents via WhatsApp, fill TR Licence &amp; Police Verification details below, then click <strong>Verify &amp; Confirm Driver</strong>.`;
+                verifyBtn.style.display = 'inline-flex';
+                rejectBtn.style.display = 'inline-flex';
+                rejectGroup.style.display = 'block';
+            } else if (appStatus === 'REJECTED') {
+                banner.style.display = 'block';
+                banner.style.background = '#fee2e2';
+                banner.style.border = '1px solid #fca5a5';
+                banner.style.color = '#991b1b';
+                banner.innerHTML = `<strong><i class="bi bi-x-octagon-fill"></i> Rejected</strong> — Reason: ${drv.rejectionReason || 'N/A'}. You can update details and click <strong>Verify &amp; Confirm Driver</strong> to reactivate.`;
+                verifyBtn.style.display = 'inline-flex';
+                rejectBtn.style.display = 'none';
+                rejectGroup.style.display = 'block';
+            } else {
+                banner.style.display = drv._id ? 'block' : 'none';
+                banner.style.background = '#dcfce7';
+                banner.style.border = '1px solid #86efac';
+                banner.style.color = '#166534';
+                banner.innerHTML = `<strong><i class="bi bi-patch-check-fill"></i> Verified &amp; Active</strong> under <strong>${vendorName || 'Vendor'}</strong>${drv.verifiedBy ? ` (Verified by ${drv.verifiedBy})` : ''}.`;
+                verifyBtn.style.display = 'none';
+                rejectBtn.style.display = drv._id ? 'inline-flex' : 'none';
+                rejectGroup.style.display = drv._id ? 'block' : 'none';
+            }
+        }
+
+        function collectDriverModalPayload() {
+            const payload = {
+                driverName: document.getElementById('drvName').value.trim(),
+                phone: document.getElementById('drvPhone').value.trim(),
+                email: document.getElementById('drvEmail').value.trim(),
+                address: document.getElementById('drvAddress').value.trim(),
+                licenseNumber: document.getElementById('drvLicenseNo').value.trim().toUpperCase(),
+                licenseExpiryDate: document.getElementById('drvLicenseExpiry').value || null,
+                policeVerificationStatus: document.getElementById('drvPoliceStatus').value,
+                policeVerificationRef: document.getElementById('drvPoliceRef').value.trim(),
+                policeVerificationDate: document.getElementById('drvPoliceDate').value || null,
+                badgeStatus: document.getElementById('drvBadgeStatus').value,
+                aadhaarNumber: document.getElementById('drvAadhaarNo').value.trim(),
+                panNumber: document.getElementById('drvPanNo').value.trim().toUpperCase(),
+                verificationNotes: document.getElementById('drvVerificationNotes').value.trim()
+            };
+            const tr = getBoolSelectValue('drvHasTrLicense');
+            const pv = getBoolSelectValue('drvHasPoliceVerification');
+            const aa = getBoolSelectValue('drvHasAadhaarCard');
+            const pa = getBoolSelectValue('drvHasPanCard');
+            if (tr !== undefined) payload.hasTrLicense = tr;
+            if (pv !== undefined) payload.hasPoliceVerification = pv;
+            if (aa !== undefined) payload.hasAadhaarCard = aa;
+            if (pa !== undefined) payload.hasPanCard = pa;
+            return payload;
+        }
+
         function openAddDriverModal() {
             if (!currentVendorFleet) return;
             document.getElementById('driverModalTitle').innerHTML = '<i class="bi bi-person-badge"></i> Add Vendor Driver';
-            document.getElementById('drvVendorId').value = currentVendorFleet._id;
-            document.getElementById('drvEditId').value = '';
+            document.getElementById('driverModalSub').textContent = `Adding directly under ${currentVendorFleet.vendorName}`;
             document.getElementById('driverForm').reset();
+            populateDriverModalFields({ approvalStatus: 'VERIFIED' }, currentVendorFleet._id, currentVendorFleet.vendorName);
             openModal('driverModal');
         }
 
         function openEditDriverModal(drvId) {
             const drv = (currentVendorFleet.drivers || []).find(d => d._id === drvId);
             if (!drv) return;
-
-            document.getElementById('driverModalTitle').innerHTML = '<i class="bi bi-pencil"></i> Edit Vendor Driver';
-            document.getElementById('drvVendorId').value = currentVendorFleet._id;
-            document.getElementById('drvEditId').value = drv._id;
-            document.getElementById('drvName').value = drv.driverName;
-            document.getElementById('drvPhone').value = drv.phone;
-            document.getElementById('drvLicenseNo').value = drv.licenseNumber || '';
-            document.getElementById('drvLicenseExpiry').value = drv.licenseExpiryDate ? drv.licenseExpiryDate.split('T')[0] : '';
-            document.getElementById('drvBadgeStatus').value = drv.badgeStatus || 'NOT_PROVIDED';
+            document.getElementById('driverModalTitle').innerHTML = '<i class="bi bi-pencil"></i> Edit / Verify Vendor Driver';
+            document.getElementById('driverModalSub').textContent = `Vendor: ${currentVendorFleet.vendorName}`;
+            populateDriverModalFields(drv, currentVendorFleet._id, currentVendorFleet.vendorName);
             openModal('driverModal');
+        }
+
+        function openReviewDriverModal(vendorId, drvId) {
+            let drv = driversQueueList.find(d => String(d.vendorId) === String(vendorId) && String(d._id) === String(drvId));
+            let vName = drv?.vendorName || '';
+            if (!drv && currentVendorFleet && String(currentVendorFleet._id) === String(vendorId)) {
+                drv = (currentVendorFleet.drivers || []).find(d => String(d._id) === String(drvId));
+                vName = currentVendorFleet.vendorName;
+            }
+            if (!drv) {
+                const v = vendorsList.find(x => String(x._id) === String(vendorId));
+                if (v) {
+                    drv = (v.drivers || []).find(d => String(d._id) === String(drvId));
+                    vName = v.vendorName;
+                }
+            }
+            if (!drv) return;
+            document.getElementById('driverModalTitle').innerHTML = '<i class="bi bi-person-check-fill"></i> Review &amp; Verify Driver Application';
+            document.getElementById('driverModalSub').textContent = `Assigned Vendor: ${vName}`;
+            populateDriverModalFields(drv, vendorId, vName);
+            openModal('driverModal');
+        }
+
+        async function refreshAfterDriverChange(vendorId) {
+            if (currentVendorFleet && String(currentVendorFleet._id) === String(vendorId)) {
+                const freshVendor = await fetchAuth(`${API_BASE}/aggregator/vendors/${vendorId}`);
+                if (freshVendor && freshVendor.success) {
+                    currentVendorFleet = freshVendor.data;
+                    renderFleetDrivers();
+                }
+            }
+            await Promise.all([loadVendors(), loadDriversQueue()]);
         }
 
         document.getElementById('driverForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const vendorId = document.getElementById('drvVendorId').value;
             const drvId = document.getElementById('drvEditId').value;
-
-            const payload = {
-                driverName: document.getElementById('drvName').value.trim(),
-                phone: document.getElementById('drvPhone').value.trim(),
-                licenseNumber: document.getElementById('drvLicenseNo').value.trim().toUpperCase(),
-                licenseExpiryDate: document.getElementById('drvLicenseExpiry').value || null,
-                badgeStatus: document.getElementById('drvBadgeStatus').value
-            };
+            const payload = collectDriverModalPayload();
 
             const url = drvId
                 ? `${API_BASE}/aggregator/vendors/${vendorId}/drivers/${drvId}`
@@ -4630,17 +5151,540 @@
             if (res && res.success) {
                 showToast(`Driver ${drvId ? 'updated' : 'added'} successfully!`);
                 closeModal('driverModal');
-
-                const freshVendor = await fetchAuth(`${API_BASE}/aggregator/vendors/${vendorId}`);
-                if (freshVendor && freshVendor.success) {
-                    currentVendorFleet = freshVendor.data;
-                    renderFleetDrivers();
-                    loadVendors();
-                }
+                await refreshAfterDriverChange(vendorId);
             } else {
                 showToast(res ? res.message : 'Error saving driver', 'error');
             }
         });
+
+        async function verifyAndConfirmDriver() {
+            const vendorId = document.getElementById('drvVendorId').value;
+            const drvId = document.getElementById('drvEditId').value;
+            if (!vendorId || !drvId) return;
+
+            const payload = collectDriverModalPayload();
+            if (!payload.driverName || !payload.phone) {
+                showToast('Driver name and phone are required', 'error');
+                return;
+            }
+
+            const res = await fetchAuth(`${API_BASE}/aggregator/vendors/${vendorId}/drivers/${drvId}/verify`, {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+            if (res && res.success) {
+                showToast(res.message || 'Driver verified & activated!');
+                closeModal('driverModal');
+                await refreshAfterDriverChange(vendorId);
+            } else {
+                showToast(res ? res.message : 'Failed to verify driver', 'error');
+            }
+        }
+
+        async function handleRejectDriverClick() {
+            const vendorId = document.getElementById('drvVendorId').value;
+            const drvId = document.getElementById('drvEditId').value;
+            if (!vendorId || !drvId) return;
+
+            let reason = document.getElementById('drvRejectReasonInput').value.trim();
+            if (!reason) {
+                reason = (prompt('Please enter the reason for rejecting this driver application:') || '').trim();
+                if (!reason) {
+                    showToast('Rejection reason is required', 'error');
+                    return;
+                }
+            }
+
+            const notes = document.getElementById('drvVerificationNotes').value.trim();
+            const res = await fetchAuth(`${API_BASE}/aggregator/vendors/${vendorId}/drivers/${drvId}/reject`, {
+                method: 'POST',
+                body: JSON.stringify({ rejectionReason: reason, verificationNotes: notes })
+            });
+            if (res && res.success) {
+                showToast(res.message || 'Driver rejected');
+                closeModal('driverModal');
+                await refreshAfterDriverChange(vendorId);
+            } else {
+                showToast(res ? res.message : 'Failed to reject driver', 'error');
+            }
+        }
+
+        // =====================================================================
+        // MODULE 3B: PER-VENDOR ENROLLMENT LINK, QR CODE & DRIVER QUEUE
+        // =====================================================================
+        function buildEnrollmentUrl(inviteToken) {
+            if (!inviteToken) return '';
+            if (window.location.protocol === 'file:') {
+                return `${API_BASE.replace(/\/api$/, '')}/join-driver?token=${encodeURIComponent(inviteToken)}`;
+            }
+            const url = new URL('join-driver.html', window.location.href);
+            url.searchParams.set('token', inviteToken);
+            return url.toString();
+        }
+
+        function populateEnrollmentVendorSelectors() {
+            const sel1 = document.getElementById('enrollVendorSelect');
+            const sel2 = document.getElementById('driverQueueVendorFilter');
+            if (sel1) {
+                const prev = sel1.value;
+                let html = '<option value="">-- Select Vendor --</option>';
+                vendorsList.forEach(v => {
+                    const tag = v.is_in_house ? '[In-House]' : '[External]';
+                    html += `<option value="${v._id}">${v.vendorName} ${tag}</option>`;
+                });
+                sel1.innerHTML = html;
+                if (prev && vendorsList.some(v => String(v._id) === String(prev))) sel1.value = prev;
+                else if (vendorsList.length && !sel1.value) sel1.value = vendorsList[0]._id;
+            }
+            if (sel2) {
+                const prev2 = sel2.value || 'ALL';
+                let html2 = '<option value="ALL">All Vendors</option>';
+                vendorsList.forEach(v => {
+                    html2 += `<option value="${v._id}">${v.vendorName}${v.is_in_house ? ' (In-House)' : ''}</option>`;
+                });
+                sel2.innerHTML = html2;
+                sel2.value = prev2;
+            }
+        }
+
+        function renderEnrollmentBoxHtml(vendor, targetPrefix = 'panel') {
+            if (!vendor) {
+                return '<div style="text-align:center; padding:20px; color:#94a3b8;">Select a vendor to manage their driver enrollment link &amp; QR code.</div>';
+            }
+            const hasActiveLink = Boolean(vendor.inviteToken && !vendor.inviteTokenRevoked);
+            const fullUrl = hasActiveLink ? buildEnrollmentUrl(vendor.inviteToken) : '';
+            const qrSvg = hasActiveLink && typeof WingsQR !== 'undefined' ? WingsQR.renderSvg(fullUrl, 172) : '';
+            const waMsg = hasActiveLink
+                ? `Hello! Please register as a driver under *${vendor.vendorName}* using this onboarding link:\n${fullUrl}\n\n(Available in English, Hindi & Marathi)`
+                : '';
+            const waShareUrl = hasActiveLink ? `https://wa.me/?text=${encodeURIComponent(waMsg)}` : '#';
+            const typeBadge = vendor.is_in_house
+                ? '<span class="badge badge-blue">IN-HOUSE FLEET</span>'
+                : '<span class="badge badge-gray">EXTERNAL VENDOR</span>';
+
+            if (!hasActiveLink) {
+                return `
+                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:16px;">
+                        <div>
+                            <div style="font-weight:700; color:#991b1b; font-size:0.95rem;">
+                                <i class="bi bi-link-45deg"></i> ${vendor.vendorName} ${typeBadge}
+                            </div>
+                            <p style="font-size:0.82rem; color:#7f1d1d; margin-top:4px;">
+                                ${vendor.inviteTokenRevoked ? 'The previous driver enrollment link for this vendor was revoked.' : 'No active driver onboarding link generated yet for this vendor.'}
+                            </p>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="generateVendorEnrollmentLink('${vendor._id}', false)">
+                            <i class="bi bi-qr-code"></i> Generate Onboarding Link &amp; QR
+                        </button>
+                    </div>
+                `;
+            }
+
+            return `
+                <div style="display:flex; gap:20px; align-items:center; flex-wrap:wrap;">
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:12px; text-align:center; box-shadow:0 2px 8px rgba(15,23,42,0.06);">
+                        <div id="qrBox_${targetPrefix}_${vendor._id}">${qrSvg}</div>
+                        <div style="font-size:0.72rem; color:#64748b; font-weight:600; margin-top:6px;">Scan to Enroll under<br><strong style="color:#0f172a;">${vendor.vendorName}</strong></div>
+                    </div>
+                    <div style="flex:1; min-width:260px;">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                            <strong style="font-size:1rem; color:#0f172a;">${vendor.vendorName}</strong>
+                            ${typeBadge}
+                            <span class="badge badge-green"><i class="bi bi-check-circle-fill"></i> Link Active</span>
+                        </div>
+                        <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                            <input type="text" id="enrollUrlInput_${targetPrefix}_${vendor._id}" value="${fullUrl}" readonly style="flex:1; min-width:220px; font-family:monospace; font-size:0.8rem; background:#f8fafc;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="copyEnrollmentLink('${fullUrl.replace(/'/g, "\\'")}')">
+                                <i class="bi bi-clipboard"></i> Copy Link
+                            </button>
+                            <a href="${fullUrl}" target="_blank" class="btn btn-outline btn-sm" title="Open Self-Enrollment Form">
+                                <i class="bi bi-box-arrow-up-right"></i> Open Form
+                            </a>
+                        </div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <a href="${waShareUrl}" target="_blank" class="btn btn-sm" style="background:#16a34a; color:#fff; border:none;">
+                                <i class="bi bi-whatsapp"></i> Share on WhatsApp
+                            </a>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="downloadEnrollmentQrPng('${vendor._id}', '${fullUrl.replace(/'/g, "\\'")}', '${vendor.vendorName.replace(/'/g, "\\'")}')">
+                                <i class="bi bi-download"></i> Download QR PNG
+                            </button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="generateVendorEnrollmentLink('${vendor._id}', true)" style="color:#d97706; border-color:#fcd34d;">
+                                <i class="bi bi-arrow-repeat"></i> Regenerate Link
+                            </button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="revokeVendorEnrollmentLink('${vendor._id}')" style="color:#dc2626; border-color:#fca5a5;">
+                                <i class="bi bi-slash-circle"></i> Revoke
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSelectedVendorEnrollment() {
+            const sel = document.getElementById('enrollVendorSelect');
+            const body = document.getElementById('vendorEnrollmentPanelBody');
+            if (!sel || !body) return;
+            const vendor = vendorsList.find(v => String(v._id) === String(sel.value));
+            body.innerHTML = renderEnrollmentBoxHtml(vendor, 'panel');
+        }
+
+        async function openVendorEnrollmentModal(vendorId) {
+            currentEnrollModalVendorId = vendorId;
+            let vendor = vendorsList.find(v => String(v._id) === String(vendorId));
+            if (vendor && (!vendor.inviteToken && !vendor.inviteTokenRevoked)) {
+                await generateVendorEnrollmentLink(vendorId, false, true);
+                vendor = vendorsList.find(v => String(v._id) === String(vendorId));
+            }
+            document.getElementById('enrollModalTitle').innerHTML = `<i class="bi bi-qr-code-scan"></i> ${vendor ? vendor.vendorName : 'Vendor'} — Driver Onboarding`;
+            document.getElementById('vendorEnrollmentModalBody').innerHTML = renderEnrollmentBoxHtml(vendor, 'modal');
+            openModal('vendorEnrollmentModal');
+        }
+
+        async function generateVendorEnrollmentLink(vendorId, regenerate = false, silent = false) {
+            if (regenerate && !confirm('Regenerating will invalidate the previous onboarding link & QR code for this vendor. Continue?')) {
+                return;
+            }
+            const res = await fetchAuth(`${API_BASE}/aggregator/vendors/${vendorId}/enrollment-link`, {
+                method: 'POST',
+                body: JSON.stringify({ regenerate })
+            });
+            if (res && res.success) {
+                if (!silent) showToast(res.message || 'Enrollment link updated!');
+                await loadVendors();
+                renderSelectedVendorEnrollment();
+                if (currentEnrollModalVendorId && String(currentEnrollModalVendorId) === String(vendorId)) {
+                    const v = vendorsList.find(x => String(x._id) === String(vendorId));
+                    const modalBody = document.getElementById('vendorEnrollmentModalBody');
+                    if (modalBody) modalBody.innerHTML = renderEnrollmentBoxHtml(v, 'modal');
+                }
+            } else {
+                showToast(res ? res.message : 'Failed to generate enrollment link', 'error');
+            }
+        }
+
+        async function revokeVendorEnrollmentLink(vendorId) {
+            if (!confirm('Revoke this vendor\'s driver enrollment link? Existing QR codes and links will stop working immediately.')) return;
+            const res = await fetchAuth(`${API_BASE}/aggregator/vendors/${vendorId}/enrollment-link`, { method: 'DELETE' });
+            if (res && res.success) {
+                showToast('Enrollment link revoked');
+                await loadVendors();
+                renderSelectedVendorEnrollment();
+                if (currentEnrollModalVendorId && String(currentEnrollModalVendorId) === String(vendorId)) {
+                    const v = vendorsList.find(x => String(x._id) === String(vendorId));
+                    const modalBody = document.getElementById('vendorEnrollmentModalBody');
+                    if (modalBody) modalBody.innerHTML = renderEnrollmentBoxHtml(v, 'modal');
+                }
+            } else {
+                showToast(res ? res.message : 'Failed to revoke link', 'error');
+            }
+        }
+
+        async function copyEnrollmentLink(url) {
+            try {
+                await navigator.clipboard.writeText(url);
+                showToast('Enrollment link copied to clipboard!');
+            } catch (e) {
+                showToast('Link ready: ' + url);
+            }
+        }
+
+        function downloadEnrollmentQrPng(vendorId, fullUrl, vendorName) {
+            if (typeof WingsQR === 'undefined') return;
+            const canvas = document.createElement('canvas');
+            WingsQR.renderCanvas(canvas, fullUrl, 360);
+            const a = document.createElement('a');
+            const safeName = String(vendorName || 'vendor').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            a.download = `driver-enroll-qr-${safeName}.png`;
+            a.href = canvas.toDataURL('image/png');
+            a.click();
+        }
+
+        async function loadDriversQueue() {
+            const vendorFilter = document.getElementById('driverQueueVendorFilter')?.value || 'ALL';
+            let url = `${API_BASE}/aggregator/drivers?`;
+            if (vendorFilter && vendorFilter !== 'ALL') url += `vendorId=${encodeURIComponent(vendorFilter)}&`;
+
+            const res = await fetchAuth(url);
+            if (res && res.success && Array.isArray(res.data)) {
+                driversQueueList = res.data;
+            } else {
+                const derived = [];
+                vendorsList.forEach(v => {
+                    (v.drivers || []).forEach(d => {
+                        derived.push({
+                            ...d,
+                            approvalStatus: d.approvalStatus || 'VERIFIED',
+                            vendorId: v._id,
+                            vendorName: v.vendorName,
+                            is_in_house: Boolean(v.is_in_house),
+                            licenseAlert: d.licenseAlert || computeExpiryAlert(d.licenseExpiryDate)
+                        });
+                    });
+                });
+                driversQueueList = derived;
+            }
+
+            const counts = {
+                all: driversQueueList.length,
+                pending: driversQueueList.filter(d => (d.approvalStatus || 'VERIFIED') === 'PENDING_VERIFICATION').length,
+                verified: driversQueueList.filter(d => (d.approvalStatus || 'VERIFIED') === 'VERIFIED').length,
+                rejected: driversQueueList.filter(d => (d.approvalStatus || 'VERIFIED') === 'REJECTED').length
+            };
+
+            const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+            setText('statDriversPending', counts.pending);
+            setText('statDriversVerified', counts.verified);
+            setText('statDriversRejected', counts.rejected);
+            setText('statDriversAll', counts.all);
+            setText('drvTabCountAll', counts.all);
+            setText('drvTabCountPending', counts.pending);
+            setText('drvTabCountVerified', counts.verified);
+            setText('drvTabCountRejected', counts.rejected);
+            setText('countBadgeDriversPending', counts.pending);
+
+            renderDriversQueueTable();
+        }
+
+        function selectDriverApprovalFilter(stage) {
+            selectedDriverApprovalFilter = stage;
+            document.querySelectorAll('#driverApprovalStageTabs .billing-stage-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.approval === stage);
+            });
+            renderDriversQueueTable();
+        }
+
+        function buildChecklistBadges(drv) {
+            const fmt = (label, val) => {
+                if (val === true) return `<span class="badge badge-green" style="font-size:0.68rem;">${label}: Yes</span>`;
+                if (val === false) return `<span class="badge badge-red" style="font-size:0.68rem;">${label}: No</span>`;
+                return `<span class="badge badge-gray" style="font-size:0.68rem;">${label}: -</span>`;
+            };
+            return `<div style="display:flex; flex-wrap:wrap; gap:4px; max-width:210px;">
+                ${fmt('TR', drv.hasTrLicense)}
+                ${fmt('PV', drv.hasPoliceVerification)}
+                ${fmt('Aadhaar', drv.hasAadhaarCard)}
+                ${fmt('PAN', drv.hasPanCard)}
+            </div>`;
+        }
+
+        function renderDriversQueueTable() {
+            const tbody = document.getElementById('driverApprovalsTableBody');
+            if (!tbody) return;
+            const search = (document.getElementById('driverQueueSearchInput')?.value || '').trim().toLowerCase();
+
+            let rows = [...driversQueueList];
+            if (selectedDriverApprovalFilter !== 'ALL') {
+                rows = rows.filter(d => (d.approvalStatus || 'VERIFIED') === selectedDriverApprovalFilter);
+            }
+            if (search) {
+                rows = rows.filter(d =>
+                    (d.driverName || '').toLowerCase().includes(search) ||
+                    (d.phone || '').toLowerCase().includes(search) ||
+                    (d.vendorName || '').toLowerCase().includes(search) ||
+                    (d.licenseNumber || '').toLowerCase().includes(search) ||
+                    (d.email || '').toLowerCase().includes(search)
+                );
+            }
+
+            if (!rows.length) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:36px; color:#94a3b8;">No drivers found matching this filter.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.map(drv => {
+                const appStatus = drv.approvalStatus || 'VERIFIED';
+                const cleanPhone = (drv.phone || '').replace(/[^0-9]/g, '');
+                const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(`Hello ${drv.driverName}, Wings Tours & Travels Operations regarding your verification under ${drv.vendorName}.`)}` : '#';
+                const langTag = drv.preferredLanguage ? `<span class="badge badge-gray" style="font-size:0.65rem;">${String(drv.preferredLanguage).toUpperCase()}</span>` : '';
+
+                return `
+                    <tr>
+                        <td>
+                            <strong style="color:#0f172a;">${drv.driverName}</strong>
+                            <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:3px;">
+                                ${drv.enrollmentSource === 'SELF_ENROLLMENT' ? '<span class="badge badge-blue" style="font-size:0.66rem;">Self-Enrolled</span>' : '<span class="badge badge-gray" style="font-size:0.66rem;">Manual</span>'}
+                                ${langTag}
+                            </div>
+                        </td>
+                        <td>
+                            <div style="font-weight:600; color:#0f172a;">${drv.vendorName}</div>
+                            ${drv.is_in_house ? '<span class="badge badge-blue" style="font-size:0.65rem;">IN-HOUSE</span>' : '<span class="badge badge-gray" style="font-size:0.65rem;">EXTERNAL</span>'}
+                        </td>
+                        <td>
+                            <a href="${waUrl}" target="_blank" style="color:#16a34a; text-decoration:none; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
+                                <i class="bi bi-whatsapp"></i> ${drv.phone}
+                            </a>
+                            ${drv.email ? `<div style="font-size:0.74rem; color:#475569;">${drv.email}</div>` : ''}
+                            ${drv.address ? `<div style="font-size:0.72rem; color:#64748b; max-width:190px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${drv.address}">${drv.address}</div>` : ''}
+                        </td>
+                        <td>${buildChecklistBadges(drv)}</td>
+                        <td>
+                            <div style="font-family:monospace; font-size:0.78rem;">${drv.licenseNumber || '<span style="color:#94a3b8;">Pending Entry</span>'}</div>
+                            ${formatExpiryBadge(drv.licenseAlert || computeExpiryAlert(drv.licenseExpiryDate), drv.licenseExpiryDate)}
+                        </td>
+                        <td>${getPoliceVerificationBadge(drv)}</td>
+                        <td>
+                            ${getDriverApprovalBadge(appStatus, drv.status)}
+                            ${appStatus === 'REJECTED' && drv.rejectionReason ? `<div style="font-size:0.7rem; color:#b91c1c; margin-top:2px;">${drv.rejectionReason}</div>` : ''}
+                        </td>
+                        <td style="text-align:right; white-space:nowrap;">
+                            ${appStatus === 'PENDING_VERIFICATION' ? `
+                                <button class="btn btn-primary btn-sm" onclick="openReviewDriverModal('${drv.vendorId}', '${drv._id}')" style="background:#16a34a; border-color:#16a34a;">
+                                    <i class="bi bi-patch-check-fill"></i> Verify &amp; Review
+                                </button>
+                            ` : `
+                                <button class="btn btn-outline btn-sm" onclick="openReviewDriverModal('${drv.vendorId}', '${drv._id}')">
+                                    <i class="bi bi-pencil"></i> Edit / Review
+                                </button>
+                            `}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // =====================================================================
+        // MODULE 3C: VENDOR PAYOUTS REPORT (EXCLUDES is_in_house = true)
+        // =====================================================================
+        async function openVendorPayoutsReport() {
+            openModal('vendorPayoutsModal');
+            await loadVendorPayoutsReport();
+        }
+
+        async function loadVendorPayoutsReport() {
+            const fromDate = document.getElementById('payoutFromDate')?.value || '';
+            const toDate = document.getElementById('payoutToDate')?.value || '';
+            let url = `${API_BASE}/aggregator/vendor-payouts?includeInHouse=true&`;
+            if (fromDate) url += `fromDate=${encodeURIComponent(fromDate)}&`;
+            if (toDate) url += `toDate=${encodeURIComponent(toDate)}&`;
+
+            const res = await fetchAuth(url);
+            if (res && res.success && res.data) {
+                currentVendorPayoutData = res.data;
+            } else {
+                currentVendorPayoutData = computeFallbackPayoutData();
+            }
+            renderVendorPayoutsReportBody();
+        }
+
+        function computeFallbackPayoutData() {
+            const list = typeof bookingsList !== 'undefined' && Array.isArray(bookingsList) ? bookingsList : [];
+            const vById = new Map(vendorsList.map(v => [String(v._id), v]));
+            const vByName = new Map(vendorsList.map(v => [String(v.vendorName || '').trim().toLowerCase(), v]));
+            const externalMap = new Map();
+            const inHouseRows = [];
+            let extTrips = 0, extGross = 0, extPenalty = 0, extCash = 0, extNet = 0, inHouseTrips = 0, inHouseExcluded = 0;
+
+            list.filter(b => b.status !== 'STATUS_CANCEL' && !b.cancelled && (b.vendorId || b.vendorName)).forEach(b => {
+                const mv = (b.vendorId && vById.get(String(b.vendorId))) || (b.vendorName && vByName.get(String(b.vendorName).trim().toLowerCase()));
+                const isInHouse = mv ? Boolean(mv.is_in_house) : false;
+                const gross = Number(b.vendorFixRate || 0);
+                const pen = Number(b.vendorPenalty || 0);
+                const cash = Number(b.cashToVendor || 0);
+                const net = Math.max(0, gross - pen - cash);
+                const vName = mv ? mv.vendorName : (b.vendorName || 'Ad-hoc Vendor');
+                if (isInHouse) {
+                    inHouseTrips++;
+                    inHouseExcluded += net;
+                    inHouseRows.push({ dutySlipNo: b.dutySlipNo || b.bookingNo, travelDate: b.travelDate, vendorName: vName, vehicleNumber: b.vehicleNumber, driverName: b.driverName, grossRate: gross, netPayable: net });
+                } else {
+                    extTrips++; extGross += gross; extPenalty += pen; extCash += cash; extNet += net;
+                    if (!externalMap.has(vName)) externalMap.set(vName, { vendorName: vName, tripCount: 0, grossTotal: 0, penaltyTotal: 0, cashGivenTotal: 0, netPayable: 0 });
+                    const agg = externalMap.get(vName);
+                    agg.tripCount++; agg.grossTotal += gross; agg.penaltyTotal += pen; agg.cashGivenTotal += cash; agg.netPayable += net;
+                }
+            });
+            return {
+                summary: { externalTripCount: extTrips, externalGrossTotal: extGross, externalPenaltyTotal: extPenalty, externalCashGivenTotal: extCash, externalNetPayable: extNet, inHouseTripCount: inHouseTrips, inHouseExcludedTotal: inHouseExcluded },
+                externalVendors: Array.from(externalMap.values()),
+                inHouseBookings: inHouseRows
+            };
+        }
+
+        function renderVendorPayoutsReportBody() {
+            const container = document.getElementById('vendorPayoutsReportBody');
+            if (!container || !currentVendorPayoutData) return;
+            const s = currentVendorPayoutData.summary || {};
+            const extVendors = currentVendorPayoutData.externalVendors || [];
+            const inHouseRows = currentVendorPayoutData.inHouseBookings || [];
+            const showInHouse = document.getElementById('payoutShowInHouseToggle')?.checked;
+
+            const fmtRs = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+
+            let html = `
+                <div class="stats-grid" style="margin-bottom: 16px;">
+                    <div class="stat-card">
+                        <div class="stat-icon orange"><i class="bi bi-currency-rupee"></i></div>
+                        <div class="stat-info">
+                            <h4>External Net Payable</h4>
+                            <div class="num">${fmtRs(s.externalNetPayable)}</div>
+                            <div class="change">${s.externalTripCount || 0} external trips</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon blue"><i class="bi bi-building-check"></i></div>
+                        <div class="stat-info">
+                            <h4>Excluded In-House Trips</h4>
+                            <div class="num">${s.inHouseTripCount || 0}</div>
+                            <div class="change">Own fleet (${fmtRs(s.inHouseExcludedTotal)} excluded)</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-responsive" style="margin-bottom: 16px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>External Vendor</th>
+                                <th>Trips</th>
+                                <th>Gross Buy-Rate</th>
+                                <th>Penalty Deducted</th>
+                                <th>Cash Advance</th>
+                                <th>Net Payable</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${extVendors.length ? extVendors.map(v => `
+                                <tr>
+                                    <td><strong>${v.vendorName}</strong> <span class="badge badge-gray" style="font-size:0.65rem;">EXTERNAL</span></td>
+                                    <td>${v.tripCount}</td>
+                                    <td>${fmtRs(v.grossTotal)}</td>
+                                    <td>${fmtRs(v.penaltyTotal)}</td>
+                                    <td>${fmtRs(v.cashGivenTotal)}</td>
+                                    <td><strong style="color:#c2410c;">${fmtRs(v.netPayable)}</strong></td>
+                                </tr>
+                            `).join('') : '<tr><td colspan="6" style="text-align:center; padding:24px; color:#94a3b8;">No external vendor trips found in selected range.</td></tr>'}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            if (showInHouse) {
+                html += `
+                    <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:12px 14px;">
+                        <strong style="color:#1e3a8a; font-size:0.86rem;"><i class="bi bi-info-circle"></i> Excluded In-House Fleet Trips (<code>is_in_house = true</code>)</strong>
+                        <div class="table-responsive" style="margin-top:8px;">
+                            <table>
+                                <thead><tr><th>Slip #</th><th>Date</th><th>In-House Vendor</th><th>Vehicle</th><th>Driver</th><th>Internal Rate (Excluded)</th></tr></thead>
+                                <tbody>
+                                    ${inHouseRows.length ? inHouseRows.map(r => `
+                                        <tr>
+                                            <td>#${r.dutySlipNo || r.bookingNo}</td>
+                                            <td>${r.travelDate ? new Date(r.travelDate).toLocaleDateString('en-IN') : '-'}</td>
+                                            <td>${r.vendorName} <span class="badge badge-blue" style="font-size:0.65rem;">IN-HOUSE</span></td>
+                                            <td>${r.vehicleNumber || '-'}</td>
+                                            <td>${r.driverName || '-'}</td>
+                                            <td>${fmtRs(r.netPayable)}</td>
+                                        </tr>
+                                    `).join('') : '<tr><td colspan="6" style="text-align:center; padding:14px; color:#64748b;">No in-house trips in selected range.</td></tr>'}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
 
         async function deleteDriver(drvId) {
             if (!confirm('Are you sure you want to remove this driver?')) return;
@@ -4965,7 +6009,10 @@
                 if (typeof log.details === 'object' && log.details !== null) {
                     detailsText = Object.entries(log.details)
                         .filter(([k]) => k !== 'warnings' || (Array.isArray(log.details.warnings) && log.details.warnings.length))
-                        .map(([k, v]) => `<span style="display:inline-block; margin-right:8px; font-size:0.75rem; color:#64748b;"><strong>${k}:</strong> ${v}</span>`)
+                        .map(([k, v]) => {
+                            const formatted = (typeof v === 'object' && v !== null) ? JSON.stringify(v) : v;
+                            return `<span style="display:inline-block; margin-right:8px; font-size:0.75rem; color:#64748b;"><strong>${k}:</strong> ${formatted}</span>`;
+                        })
                         .join('');
                 } else if (log.details) {
                     detailsText = `<span style="font-size:0.75rem; color:#64748b;">${log.details}</span>`;
@@ -5115,6 +6162,7 @@
             document.getElementById('companySearchInput')?.addEventListener('input', loadCompanies);
             document.getElementById('companyStatusFilter')?.addEventListener('change', loadCompanies);
             document.getElementById('vendorSearchInput')?.addEventListener('input', loadVendors);
+            document.getElementById('vendorTypeFilter')?.addEventListener('change', loadVendors);
             document.getElementById('vendorStatusFilter')?.addEventListener('change', loadVendors);
             document.getElementById('userSearchInput')?.addEventListener('input', renderUsersTable);
             document.getElementById('userRoleFilter')?.addEventListener('change', renderUsersTable);
@@ -5133,9 +6181,9 @@
             // Preload master data
             const role = (currentAdminUser?.role || localStorage.getItem('wings_role') || 'ADMIN').toUpperCase();
             if (role === 'ADMIN') {
-                await Promise.all([loadCompanies(), loadVendors(), loadBrokerProfile(), loadUsers()]);
+                await Promise.all([loadCompanies(), loadVendors(), loadDriversQueue(), loadBrokerProfile(), loadUsers()]);
             } else {
-                await Promise.all([loadCompanies(), loadVendors(), loadBrokerProfile()]);
+                await Promise.all([loadCompanies(), loadVendors(), loadDriversQueue(), loadBrokerProfile()]);
             }
 
             // Restore active tab from URL hash, query param, or saved localStorage (defaults to bookings)
@@ -5156,7 +6204,8 @@
         document.addEventListener('DOMContentLoaded', initDashboard);
     </script>
 
-    <!-- Fleet Aggregator Booking & Dispatch Logic Engine -->
+    <!-- Offline QR Code Generator & Fleet Aggregator Booking Logic Engine -->
+    <script src="qr-generator.js"></script>
     <script src="aggregator-bookings.js"></script>
 </body>
 

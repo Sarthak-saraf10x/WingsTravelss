@@ -426,10 +426,81 @@ function populateVendorDropdown() {
 
     let options = `<option value="">-- Select Vendor / Supplier --</option>`;
     vendorsList.forEach(v => {
-        options += `<option value="${v._id}">${v.vendorName} (${v.contactPerson})</option>`;
+        const tag = v.is_in_house ? ' [In-House]' : '';
+        options += `<option value="${v._id}" data-vendor-name="${v.vendorName}" data-in-house="${Boolean(v.is_in_house)}">${v.vendorName}${tag} (${v.contactPerson})</option>`;
     });
     options += `<option value="ADHOC">+ Ad-hoc / Other Supplier</option>`;
     vendorSelect.innerHTML = options;
+}
+
+function populateQuickFleetSelectsForVendor(vendorId) {
+    const vehSel = document.getElementById('sheetQuickVehicleSelect');
+    const drvSel = document.getElementById('sheetQuickDriverSelect');
+    const pendingHint = document.getElementById('sheetPendingDriverHint');
+    if (!vehSel || !drvSel) return;
+
+    const vendor = (vendorsList || []).find(v => String(v._id) === String(vendorId));
+    if (!vendor) {
+        vehSel.innerHTML = `<option value="">-- Type manually or pick registered --</option>`;
+        drvSel.innerHTML = `<option value="">-- Type manually or pick verified --</option>`;
+        if (pendingHint) pendingHint.style.display = 'none';
+        return;
+    }
+
+    const activeVehicles = (vendor.vehicles || []).filter(vh => vh.status !== false);
+    let vehOpts = `<option value="">-- Select from ${activeVehicles.length} registered vehicle(s) --</option>`;
+    activeVehicles.forEach(vh => {
+        vehOpts += `<option value="${vh.registrationNumber}" data-model="${vh.vehicleModel || ''}">${vh.registrationNumber}${vh.vehicleModel ? ` - ${vh.vehicleModel}` : ''} (${vh.vehicleCategory})</option>`;
+    });
+    vehSel.innerHTML = vehOpts;
+
+    // Only Verified & Active drivers are assignable to bookings
+    const allDrivers = vendor.drivers || [];
+    const verifiedDrivers = allDrivers.filter(d => d.status !== false && (d.approvalStatus || 'VERIFIED') === 'VERIFIED');
+    const pendingCount = allDrivers.filter(d => d.approvalStatus === 'PENDING_VERIFICATION').length;
+
+    let drvOpts = `<option value="">-- Select from ${verifiedDrivers.length} verified driver(s) --</option>`;
+    verifiedDrivers.forEach(d => {
+        drvOpts += `<option value="${d.driverName}" data-phone="${d.phone || ''}">${d.driverName} (${d.phone})</option>`;
+    });
+    drvSel.innerHTML = drvOpts;
+
+    if (pendingHint) {
+        if (pendingCount > 0) {
+            pendingHint.style.display = 'block';
+            pendingHint.textContent = `${pendingCount} driver(s) under this vendor are Pending Verification and hidden until confirmed.`;
+        } else {
+            pendingHint.style.display = 'none';
+        }
+    }
+}
+
+function onSheetVendorChanged() {
+    const vendorId = document.getElementById('sheetVendorSelect')?.value || '';
+    populateQuickFleetSelectsForVendor(vendorId);
+    if (typeof updateSheetLiveCompleteness === 'function') updateSheetLiveCompleteness();
+}
+
+function onQuickVehiclePicked() {
+    const sel = document.getElementById('sheetQuickVehicleSelect');
+    if (!sel || !sel.value) return;
+    const opt = sel.options[sel.selectedIndex];
+    const regEl = document.getElementById('sheetVehicleNumber');
+    const modelEl = document.getElementById('sheetVehicleSend');
+    if (regEl) regEl.value = sel.value;
+    if (modelEl && opt?.dataset?.model) modelEl.value = opt.dataset.model;
+    if (typeof updateSheetLiveCompleteness === 'function') updateSheetLiveCompleteness();
+}
+
+function onQuickDriverPicked() {
+    const sel = document.getElementById('sheetQuickDriverSelect');
+    if (!sel || !sel.value) return;
+    const opt = sel.options[sel.selectedIndex];
+    const nameEl = document.getElementById('sheetDriverName');
+    const phoneEl = document.getElementById('sheetDriverPhone');
+    if (nameEl) nameEl.value = sel.value;
+    if (phoneEl && opt?.dataset?.phone) phoneEl.value = opt.dataset.phone;
+    if (typeof updateSheetLiveCompleteness === 'function') updateSheetLiveCompleteness();
 }
 
 // =========================================================================
@@ -553,8 +624,10 @@ function renderBookingSheetForm(b) {
     // Plotting Details
     if (b.vendorId) {
         document.getElementById('sheetVendorSelect').value = b.vendorId;
+        populateQuickFleetSelectsForVendor(b.vendorId);
     } else {
         document.getElementById('sheetVendorSelect').value = b.vendorName ? 'ADHOC' : '';
+        populateQuickFleetSelectsForVendor('');
     }
     setPackageSelectValue('sheetVendorPackage', b.vendorPackage);
     document.getElementById('sheetVendorPenalty').value = b.vendorPenalty || 0;
@@ -657,7 +730,10 @@ function collectSheetFormData() {
 
     const vendorSelect = document.getElementById('sheetVendorSelect');
     const vendorId = vendorSelect?.value || '';
-    const vendorName = vendorId === 'ADHOC' ? 'Ad-hoc Vendor' : (vendorSelect?.selectedIndex > 0 ? vendorSelect.options[vendorSelect.selectedIndex].text.split(' (')[0] : '');
+    const selectedVendorOpt = vendorSelect?.selectedIndex > 0 ? vendorSelect.options[vendorSelect.selectedIndex] : null;
+    const vendorName = vendorId === 'ADHOC'
+        ? 'Ad-hoc Vendor'
+        : (selectedVendorOpt ? (selectedVendorOpt.dataset?.vendorName || selectedVendorOpt.text.split(' (')[0].replace(/\s*\[In-House\]$/, '')) : '');
 
     const rawHiddenId = document.getElementById('sheetHiddenId')?.value?.trim() || '';
     const rawActiveId = (currentActiveBooking && (currentActiveBooking._id || currentActiveBooking.bookingNo)) || '';
@@ -3435,6 +3511,8 @@ function getFallbackVendors() {
         {
             _id: 'mock_v1',
             vendorName: 'Om Sai Tour & Travels',
+            is_in_house: false,
+            inviteToken: 'vnd_omsai_8f3a1c92e4',
             contactPerson: 'Santosh Jadhav',
             phone: '+91 98901 23456',
             status: true,
@@ -3444,13 +3522,15 @@ function getFallbackVendors() {
                 { _id: 'veh3', registrationNumber: 'MH14 TC5566', vehicleCategory: 'Tempo Traveller', vehicleModel: 'Force Traveller 17-Seater', insuranceExpiryDate: futureDate, fitnessExpiryDate: futureDate, status: true }
             ],
             drivers: [
-                { _id: 'drv1', driverName: 'Ramesh Pawar', phone: '+91 97654 32100', licenseExpiryDate: futureDate, status: true },
-                { _id: 'drv2', driverName: 'Vikram Gaikwad', phone: '+91 98223 99887', licenseExpiryDate: futureDate, status: true }
+                { _id: 'drv1', driverName: 'Ramesh Pawar', phone: '+91 97654 32100', licenseExpiryDate: futureDate, approvalStatus: 'VERIFIED', status: true },
+                { _id: 'drv2', driverName: 'Vikram Gaikwad', phone: '+91 98223 99887', licenseExpiryDate: futureDate, approvalStatus: 'VERIFIED', status: true }
             ]
         },
         {
             _id: 'mock_v2',
             vendorName: 'Balaji Fleet Aggregators (Ad-hoc Partner)',
+            is_in_house: false,
+            inviteToken: 'vnd_balaji_9d2b4e71a0',
             contactPerson: 'Mahesh Shinde',
             phone: '+91 94220 87654',
             status: true,
@@ -3460,6 +3540,8 @@ function getFallbackVendors() {
         {
             _id: 'mock_v3',
             vendorName: 'Sai Shraddha Cabs & Logistics',
+            is_in_house: false,
+            inviteToken: 'vnd_saishraddha_4c6e8a15b3',
             contactPerson: 'Anand Patil',
             phone: '+91 98505 67890',
             status: true,
@@ -3468,13 +3550,15 @@ function getFallbackVendors() {
                 { _id: 'veh5', registrationNumber: 'MH12 EF5678', vehicleCategory: 'SUV / Innova', vehicleModel: 'Maruti Suzuki Ertiga Silver', insuranceExpiryDate: futureDate, fitnessExpiryDate: futureDate, status: true }
             ],
             drivers: [
-                { _id: 'drv3', driverName: 'Sachin Kadam', phone: '+91 98600 77112', licenseExpiryDate: futureDate, status: true },
-                { _id: 'drv4', driverName: 'Ganesh Shinde', phone: '+91 99700 88223', licenseExpiryDate: futureDate, status: true }
+                { _id: 'drv3', driverName: 'Sachin Kadam', phone: '+91 98600 77112', licenseExpiryDate: futureDate, approvalStatus: 'VERIFIED', status: true },
+                { _id: 'drv4', driverName: 'Ganesh Shinde', phone: '+91 99700 88223', licenseExpiryDate: futureDate, approvalStatus: 'VERIFIED', status: true }
             ]
         },
         {
             _id: 'mock_v4',
             vendorName: 'Shree Ganesh Travels Pune',
+            is_in_house: false,
+            inviteToken: 'vnd_ganesh_7b1f3d29c8',
             contactPerson: 'Sunil Bhosale',
             phone: '+91 97665 43210',
             status: true,
@@ -3482,7 +3566,22 @@ function getFallbackVendors() {
                 { _id: 'veh6', registrationNumber: 'MH12 GH4321', vehicleCategory: 'Sedan A/C', vehicleModel: 'Maruti Dzire Tour S', insuranceExpiryDate: futureDate, fitnessExpiryDate: futureDate, status: true }
             ],
             drivers: [
-                { _id: 'drv5', driverName: 'Prakash Jagtap', phone: '+91 98810 55443', licenseExpiryDate: futureDate, status: true }
+                { _id: 'drv5', driverName: 'Prakash Jagtap', phone: '+91 98810 55443', licenseExpiryDate: futureDate, approvalStatus: 'VERIFIED', status: true }
+            ]
+        },
+        {
+            _id: 'mock_v5',
+            vendorName: 'Wings Travels',
+            is_in_house: true,
+            inviteToken: 'vnd_wingstravels_inhouse_5e8a2c',
+            contactPerson: 'Wings Operations Desk',
+            phone: '+91 98220 12345',
+            status: true,
+            vehicles: [
+                { _id: 'veh7', registrationNumber: 'MH12 WT0001', vehicleCategory: 'Sedan A/C', vehicleModel: 'Honda City White (In-House)', insuranceExpiryDate: futureDate, fitnessExpiryDate: futureDate, status: true }
+            ],
+            drivers: [
+                { _id: 'drv6', driverName: 'Sagar Kulkarni', phone: '+91 98220 99111', licenseExpiryDate: futureDate, approvalStatus: 'VERIFIED', status: true }
             ]
         }
     ];
