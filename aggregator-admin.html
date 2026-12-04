@@ -5245,7 +5245,8 @@
             }
             const hasActiveLink = Boolean(vendor.inviteToken && !vendor.inviteTokenRevoked);
             const fullUrl = hasActiveLink ? buildEnrollmentUrl(vendor.inviteToken) : '';
-            const qrSvg = hasActiveLink && typeof WingsQR !== 'undefined' ? WingsQR.renderSvg(fullUrl, 172) : '';
+            const qrSvg = hasActiveLink && typeof WingsQR !== 'undefined' ? WingsQR.renderSvg(fullUrl, 220) : '';
+            const isLocalhostUrl = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(fullUrl);
             const waMsg = hasActiveLink
                 ? `Hello! Please register as a driver under *${vendor.vendorName}* using this onboarding link:\n${fullUrl}\n\n(Available in English, Hindi & Marathi)`
                 : '';
@@ -5307,6 +5308,11 @@
                                 <i class="bi bi-slash-circle"></i> Revoke
                             </button>
                         </div>
+                        ${isLocalhostUrl ? `
+                            <div style="margin-top: 10px; font-size: 0.76rem; color: #92400e; background: #fef3c7; border: 1px solid #fde68a; border-radius: 8px; padding: 8px 10px;">
+                                <i class="bi bi-phone"></i> <strong>Scanning from a phone?</strong> <code>localhost</code> only works on this PC. Open this dashboard using your PC's LAN IP (e.g. <code>http://192.168.x.x:5000/aggregator-admin.html</code>) or your deployed domain so phones open the form directly when scanned.
+                            </div>
+                        ` : ''}
                     </div>
                 </div>
             `;

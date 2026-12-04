@@ -330,14 +330,16 @@
     }
     const fmt = ((data << 10) | rem) ^ 0x5412;
 
-    for (let i = 0; i <= 5; i++) ctx.grid[8][i] = (fmt >> i) & 1;
-    ctx.grid[8][7] = (fmt >> 6) & 1;
+    // First copy (around top-left finder): grid[row][col] = grid[y][x]
+    for (let i = 0; i <= 5; i++) ctx.grid[i][8] = (fmt >> i) & 1;
+    ctx.grid[7][8] = (fmt >> 6) & 1;
     ctx.grid[8][8] = (fmt >> 7) & 1;
-    ctx.grid[7][8] = (fmt >> 8) & 1;
-    for (let i = 9; i < 15; i++) ctx.grid[14 - i][8] = (fmt >> i) & 1;
+    ctx.grid[8][7] = (fmt >> 8) & 1;
+    for (let i = 9; i < 15; i++) ctx.grid[8][14 - i] = (fmt >> i) & 1;
 
-    for (let i = 0; i < 8; i++) ctx.grid[n - 1 - i][8] = (fmt >> i) & 1;
-    for (let i = 8; i < 15; i++) ctx.grid[8][n - 15 + i] = (fmt >> i) & 1;
+    // Second copy (bottom-left & top-right): grid[row][col] = grid[y][x]
+    for (let i = 0; i < 8; i++) ctx.grid[8][n - 1 - i] = (fmt >> i) & 1;
+    for (let i = 8; i < 15; i++) ctx.grid[n - 15 + i][8] = (fmt >> i) & 1;
     ctx.grid[n - 8][8] = 1;
   }
 
@@ -426,7 +428,7 @@
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges" role="img" aria-label="Driver Enrollment QR Code">
       <rect width="${total}" height="${total}" fill="#ffffff"/>
-      <path d="${paths}" fill="#0f172a"/>
+      <path d="${paths}" fill="#000000"/>
     </svg>`;
   }
 
@@ -442,7 +444,7 @@
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, dim, dim);
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#000000';
     for (let r = 0; r < n; r++) {
       for (let c = 0; c < n; c++) {
         if (matrix[r][c]) {
