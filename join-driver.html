@@ -131,14 +131,6 @@
             gap: 8px;
             flex-wrap: wrap;
         }
-        .inhouse-pill {
-            font-size: 0.7rem;
-            font-weight: 700;
-            background: #dbeafe;
-            color: #1d4ed8;
-            padding: 2px 8px;
-            border-radius: 999px;
-        }
         .vendor-banner .sub-note {
             font-size: 0.82rem;
             color: var(--slate);
@@ -370,10 +362,10 @@
             <!-- Form Screen -->
             <div id="formScreen" style="display: none;">
                 <div class="vendor-banner">
-                    <div class="eyebrow" id="tVendorEyebrow">Driver Self-Enrollment</div>
+                    <div class="eyebrow" id="tVendorEyebrow">Driver Self-Enrollment Under Vendor</div>
                     <div class="vendor-name">
                         <span id="vendorNameDisplay">-</span>
-                        
+                    </div>
                     <div class="sub-note" id="tVendorSubNote">
                         Fill your basic details below. Our operations team will call you on your phone/WhatsApp to verify your documents before activating your profile.
                     </div>
@@ -505,7 +497,6 @@
                 invalidTitle: 'Invalid or Expired Link',
                 invalidSub: 'This driver enrollment link is invalid, expired, or has been revoked. Please contact your fleet vendor or Wings Travels operations desk for a fresh link or QR code.',
                 vendorEyebrow: 'Driver Self-Enrollment Under Vendor',
-                inHouseBadge: 'In-House Fleet',
                 vendorSubNote: 'Fill your basic details below. Our operations team will call you on your phone/WhatsApp to verify your documents before activating your profile.',
                 fullNameLabel: 'Full Name',
                 fullNamePh: 'e.g. Ramesh Tukaram Pawar',
@@ -549,7 +540,6 @@
                 invalidTitle: 'अमान्य या समाप्त लिंक',
                 invalidSub: 'यह ड्राइवर पंजीकरण लिंक अमान्य, समाप्त या रद्द कर दिया गया है। कृपया नया लिंक या QR कोड प्राप्त करने के लिए अपने वेंडर या विंग्स ट्रैवल्स ऑफिस से संपर्क करें।',
                 vendorEyebrow: 'वेंडर के अंतर्गत ड्राइवर स्व-पंजीकरण',
-                inHouseBadge: 'इन-हाउस फ्लीट',
                 vendorSubNote: 'नीचे अपनी बुनियादी जानकारी भरें। प्रोफ़ाइल सक्रिय करने से पहले हमारी ऑपरेशंस टीम फ़ोन/व्हाट्सऐप पर आपके दस्तावेज़ों की पुष्टि करेगी।',
                 fullNameLabel: 'पूरा नाम',
                 fullNamePh: 'उदा. रमेश तुकाराम पवार',
@@ -593,7 +583,6 @@
                 invalidTitle: 'अवैध किंवा कालबाह्य लिंक',
                 invalidSub: 'ही ड्रायव्हर नोंदणी लिंक अवैध, कालबाह्य किंवा रद्द करण्यात आली आहे. नवीन लिंक किंवा QR कोडसाठी कृपया तुमच्या व्हेंडरशी किंवा विंग्ज ट्रॅव्हल्स ऑफिसशी संपर्क साधा.',
                 vendorEyebrow: 'व्हेंडर अंतर्गत ड्रायव्हर स्वयं-नोंदणी',
-                inHouseBadge: 'इन-हाऊस फ्लीट',
                 vendorSubNote: 'खाली तुमची प्राथमिक माहिती भरा. तुमचे प्रोफाइल सुरू करण्यापूर्वी आमची ऑपरेशन्स टीम फोन/व्हॉट्सअॅपद्वारे कागदपत्रांची पडताळणी करेल.',
                 fullNameLabel: 'पूर्ण नाव',
                 fullNamePh: 'उदा. रमेश तुकाराम पवार',
@@ -660,7 +649,6 @@
             document.getElementById('tInvalidTitle').textContent = t.invalidTitle;
             document.getElementById('tInvalidSub').textContent = t.invalidSub;
             document.getElementById('tVendorEyebrow').textContent = t.vendorEyebrow;
-            document.getElementById('vendorInHouseBadge').textContent = t.inHouseBadge;
             document.getElementById('tVendorSubNote').textContent = t.vendorSubNote;
             document.getElementById('tFullNameLabel').textContent = t.fullNameLabel;
             document.getElementById('fFullName').placeholder = t.fullNamePh;
@@ -735,9 +723,6 @@
 
                 resolvedVendor = data.data;
                 document.getElementById('vendorNameDisplay').textContent = resolvedVendor.vendorName;
-                if (resolvedVendor.is_in_house) {
-                    document.getElementById('vendorInHouseBadge').style.display = 'inline-block';
-                }
                 document.getElementById('formScreen').style.display = 'block';
             } catch (err) {
                 document.getElementById('loadingScreen').style.display = 'none';
