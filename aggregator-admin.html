@@ -1340,24 +1340,6 @@
                     </div>
                 </div>
 
-                <!-- Per-Vendor Driver Onboarding Link & QR Code Card -->
-                <div class="card" id="driverOnboardingCard" style="margin-bottom: 20px;">
-                    <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
-                        <div>
-                            <h2><i class="bi bi-qr-code-scan"></i> Per-Vendor Driver Enrollment Link &amp; QR Code</h2>
-                            <p style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">Select any vendor to generate, copy, share on WhatsApp, regenerate, or revoke their unique driver self-onboarding link &amp; scannable QR code.</p>
-                        </div>
-                        <div style="min-width: 260px;">
-                            <select id="enrollVendorSelect" class="filter-select" style="width: 100%; font-weight: 600;" onchange="renderSelectedVendorEnrollment()">
-                                <option value="">-- Select Vendor --</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="card-body" id="vendorEnrollmentPanelBody">
-                        <div style="text-align: center; padding: 20px; color: #94a3b8;">Select a vendor above to view or generate their driver enrollment link &amp; QR code.</div>
-                    </div>
-                </div>
-
                 <!-- Pending Driver Approvals & Directory Card -->
                 <div class="card">
                     <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
@@ -2355,7 +2337,7 @@
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
                         <span style="font-size: 0.85rem; color: #64748b;">Register drivers directly or share self-enrollment link / QR code</span>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                            <button class="btn btn-outline btn-sm" onclick="openVendorEnrollmentModal(currentVendorFleet._id)" style="color: #0284c7; border-color: #bae6fd;">
+                            <button class="btn btn-outline btn-sm" id="btnFleetOnboardingQr" onclick="openVendorEnrollmentModal(currentVendorFleet._id)" style="color: #0284c7; border-color: #bae6fd; display: none;">
                                 <i class="bi bi-qr-code"></i> Driver Onboarding Link &amp; QR
                             </button>
                             <button class="btn btn-primary btn-sm" onclick="openAddDriverModal()">
@@ -3881,8 +3863,8 @@
                 actionFn: () => (typeof loadBillingQueue === 'function' ? loadBillingQueue() : null)
             },
             drivers: {
-                title: 'Drivers, Onboarding Links & Approvals',
-                subtitle: 'Generate per-vendor driver onboarding links/QRs and verify self-enrolled drivers',
+                title: 'Drivers & Pending Driver Approvals',
+                subtitle: 'Review self-enrolled drivers, verify documents, and send WhatsApp approval status updates',
                 actionText: '<i class="bi bi-arrow-clockwise"></i> Refresh Queue',
                 actionFn: () => loadDriversQueue()
             },
@@ -4036,8 +4018,8 @@
             if (tabKey === 'companies') loadCompanies();
             if (tabKey === 'vendors') loadVendors();
             if (tabKey === 'drivers') {
-                if (!vendorsList.length) loadVendors().then(() => { populateEnrollmentVendorSelectors(); renderSelectedVendorEnrollment(); });
-                else { populateEnrollmentVendorSelectors(); renderSelectedVendorEnrollment(); }
+                if (!vendorsList.length) loadVendors().then(() => { populateEnrollmentVendorSelectors(); });
+                else { populateEnrollmentVendorSelectors(); }
                 loadDriversQueue();
             }
             if (tabKey === 'users') loadUsers();
@@ -4630,9 +4612,11 @@
                         </td>
                         <td style="text-align:right;">
                             <div style="display:inline-flex; gap:6px;">
-                                <button class="btn btn-outline btn-sm" onclick="openVendorEnrollmentModal('${vendor._id}')" style="font-weight:600; color:#0284c7; border-color:#bae6fd;" title="Driver Self-Enrollment Link & QR Code">
+                                ${isInHouse ? `
+                                <button class="btn btn-outline btn-sm" onclick="openVendorEnrollmentModal('${vendor._id}')" style="font-weight:600; color:#0284c7; border-color:#bae6fd;" title="In-House Driver Self-Enrollment Link & QR Code">
                                     <i class="bi bi-qr-code"></i> QR
                                 </button>
+                                ` : ''}
                                 <button class="btn btn-outline btn-sm" onclick="openVendorFleetManager('${vendor._id}')" style="font-weight:600; color:#ea580c; border-color:#fed7aa;" title="Manage Vehicles & Drivers">
                                     <i class="bi bi-shield-check"></i> Fleet (${vehCount}/${drvCount})
                                 </button>
@@ -4747,6 +4731,8 @@
             currentVendorFleet = res.data;
             document.getElementById('fleetModalVendorName').innerHTML = `<i class="bi bi-truck-front"></i> ${currentVendorFleet.vendorName}`;
             document.getElementById('fleetModalVendorSub').textContent = `Contact: ${currentVendorFleet.contactPerson} (${currentVendorFleet.phone}) | Bank: ${currentVendorFleet.bankDetails?.bankName || 'Not added'}`;
+            const qrFleetBtn = document.getElementById('btnFleetOnboardingQr');
+            if (qrFleetBtn) qrFleetBtn.style.display = currentVendorFleet.is_in_house ? 'inline-flex' : 'none';
 
             switchFleetSubtab('vehicles');
             renderFleetVehicles();
@@ -5016,12 +5002,11 @@
             document.getElementById('drvVerificationNotes').value = drv.verificationNotes || '';
             document.getElementById('drvRejectReasonInput').value = drv.rejectionReason || '';
 
-            const cleanPhone = (drv.phone || '').replace(/[^0-9]/g, '');
             const waBtn = document.getElementById('drvWhatsAppCallBtn');
             if (waBtn) {
-                waBtn.href = cleanPhone
-                    ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(`Hello ${drv.driverName || 'Driver'}, Wings Tours & Travels Operations here regarding your driver enrollment under ${vendorName || 'our fleet'}. Please share photos of your TR Driving Licence, Police Verification, Aadhaar Card & PAN Card.`)}`
-                    : '#';
+                const waInfo = buildDriverWhatsAppStatusUrl({ ...drv, vendorName: vendorName || drv.vendorName });
+                waBtn.href = waInfo.url;
+                waBtn.title = waInfo.title;
             }
 
             const banner = document.getElementById('drvStatusBanner');
@@ -5251,6 +5236,13 @@
             if (!vendor) {
                 return '<div style="text-align:center; padding:20px; color:#94a3b8;">Select a vendor to manage their driver enrollment link &amp; QR code.</div>';
             }
+            if (!vendor.is_in_house) {
+                return `
+                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:16px; color:#475569; font-size:0.86rem;">
+                        <strong><i class="bi bi-info-circle"></i> In-House Only Feature:</strong> Self-enrollment links and QR codes are only enabled for In-House company vendors (<code>is_in_house = true</code>).
+                    </div>
+                `;
+            }
             const hasActiveLink = Boolean(vendor.inviteToken && !vendor.inviteTokenRevoked);
             const fullUrl = hasActiveLink ? buildEnrollmentUrl(vendor.inviteToken) : '';
             const qrSvg = hasActiveLink && typeof WingsQR !== 'undefined' ? WingsQR.renderSvg(fullUrl, 172) : '';
@@ -5467,6 +5459,47 @@
             </div>`;
         }
 
+        function buildDriverWhatsAppStatusUrl(drv) {
+            const cleanPhone = (drv.phone || '').replace(/[^0-9]/g, '');
+            const appStatus = drv.approvalStatus || 'VERIFIED';
+            const dName = drv.driverName || 'Driver';
+            const vName = drv.vendorName || 'Wings Travels';
+
+            if (!cleanPhone) {
+                return { url: '#', label: 'No Phone', title: 'Driver phone number not available', style: 'color:#94a3b8; border-color:#e2e8f0;' };
+            }
+
+            let msg = '';
+            let label = 'Send WA';
+            let title = 'Send WhatsApp status message to driver';
+            let style = 'color:#16a34a; border-color:#bbf7d0;';
+
+            if (appStatus === 'VERIFIED') {
+                msg = `Hello ${dName}, your driver registration under *${vName}* (Wings Tours & Travels) has been *APPROVED & VERIFIED*! Your profile is now active for trip duty assignments.`;
+                label = 'Approval WA';
+                title = 'Send Approval confirmation message to driver via WhatsApp';
+                style = 'color:#15803d; border-color:#86efac; background:#f0fdf4;';
+            } else if (appStatus === 'REJECTED') {
+                const reasonPart = drv.rejectionReason ? ` Reason: ${drv.rejectionReason}.` : '';
+                msg = `Hello ${dName}, your driver registration under *${vName}* (Wings Tours & Travels) was *NOT APPROVED (Rejected)*.${reasonPart} Please contact our operations desk for more details.`;
+                label = 'Status WA';
+                title = 'Send Rejection status message to driver via WhatsApp';
+                style = 'color:#dc2626; border-color:#fca5a5; background:#fef2f2;';
+            } else {
+                msg = `Hello ${dName}, your driver application under *${vName}* (Wings Tours & Travels) is *PENDING VERIFICATION*. Please share clear photos of your TR Driving Licence, Police Verification, Aadhaar Card, and PAN Card on this WhatsApp number so we can complete your approval.`;
+                label = 'Request Docs WA';
+                title = 'Request verification documents from driver via WhatsApp';
+                style = 'color:#b45309; border-color:#fcd34d; background:#fffbeb;';
+            }
+
+            return {
+                url: `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`,
+                label,
+                title,
+                style
+            };
+        }
+
         function renderDriversQueueTable() {
             const tbody = document.getElementById('driverApprovalsTableBody');
             if (!tbody) return;
@@ -5493,8 +5526,7 @@
 
             tbody.innerHTML = rows.map(drv => {
                 const appStatus = drv.approvalStatus || 'VERIFIED';
-                const cleanPhone = (drv.phone || '').replace(/[^0-9]/g, '');
-                const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(`Hello ${drv.driverName}, Wings Tours & Travels Operations regarding your verification under ${drv.vendorName}.`)}` : '#';
+                const waInfo = buildDriverWhatsAppStatusUrl(drv);
                 const langTag = drv.preferredLanguage ? `<span class="badge badge-gray" style="font-size:0.65rem;">${String(drv.preferredLanguage).toUpperCase()}</span>` : '';
 
                 return `
@@ -5511,7 +5543,7 @@
                             ${drv.is_in_house ? '<span class="badge badge-blue" style="font-size:0.65rem;">IN-HOUSE</span>' : '<span class="badge badge-gray" style="font-size:0.65rem;">EXTERNAL</span>'}
                         </td>
                         <td>
-                            <a href="${waUrl}" target="_blank" style="color:#16a34a; text-decoration:none; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
+                            <a href="${waInfo.url}" target="_blank" style="color:#16a34a; text-decoration:none; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
                                 <i class="bi bi-whatsapp"></i> ${drv.phone}
                             </a>
                             ${drv.email ? `<div style="font-size:0.74rem; color:#475569;">${drv.email}</div>` : ''}
@@ -5528,15 +5560,20 @@
                             ${appStatus === 'REJECTED' && drv.rejectionReason ? `<div style="font-size:0.7rem; color:#b91c1c; margin-top:2px;">${drv.rejectionReason}</div>` : ''}
                         </td>
                         <td style="text-align:right; white-space:nowrap;">
-                            ${appStatus === 'PENDING_VERIFICATION' ? `
-                                <button class="btn btn-primary btn-sm" onclick="openReviewDriverModal('${drv.vendorId}', '${drv._id}')" style="background:#16a34a; border-color:#16a34a;">
-                                    <i class="bi bi-patch-check-fill"></i> Verify &amp; Review
-                                </button>
-                            ` : `
-                                <button class="btn btn-outline btn-sm" onclick="openReviewDriverModal('${drv.vendorId}', '${drv._id}')">
-                                    <i class="bi bi-pencil"></i> Edit / Review
-                                </button>
-                            `}
+                            <div style="display:inline-flex; gap:6px; align-items:center;">
+                                <a href="${waInfo.url}" target="_blank" class="btn btn-outline btn-sm" style="${waInfo.style} font-weight:600;" title="${waInfo.title}" ${waInfo.url === '#' ? 'onclick="return false;"' : ''}>
+                                    <i class="bi bi-whatsapp"></i> ${waInfo.label}
+                                </a>
+                                ${appStatus === 'PENDING_VERIFICATION' ? `
+                                    <button class="btn btn-primary btn-sm" onclick="openReviewDriverModal('${drv.vendorId}', '${drv._id}')" style="background:#16a34a; border-color:#16a34a;">
+                                        <i class="bi bi-patch-check-fill"></i> Verify &amp; Review
+                                    </button>
+                                ` : `
+                                    <button class="btn btn-outline btn-sm" onclick="openReviewDriverModal('${drv.vendorId}', '${drv._id}')">
+                                        <i class="bi bi-pencil"></i> Edit / Review
+                                    </button>
+                                `}
+                            </div>
                         </td>
                     </tr>
                 `;
